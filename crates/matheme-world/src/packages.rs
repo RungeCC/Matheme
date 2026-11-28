@@ -1,6 +1,6 @@
 //! Typst Universe packages: process-wide loader, download policy and status.
 //!
-//! The loader is configured from [`crate::settings`]: package directories,
+//! The loader is configured from [`mod@crate::settings`]: package directories,
 //! proxy and the download policy all live there. A per-call opt-in
 //! (`AllowDownloads`) can additionally open the gate for one compilation
 //! without changing the stored configuration.
@@ -94,6 +94,8 @@ pub enum PackageOrigin {
 }
 
 impl PackageOrigin {
+    /// Display name of the storage location: `"Data"`, `"Cache"` or
+    /// `"Universe"`.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Data => "Data",
@@ -107,26 +109,42 @@ impl PackageOrigin {
 /// by typst (its format is not stable), so unknown fields are simply ignored.
 #[derive(Debug, Clone, Default)]
 pub struct UniverseMetadata {
+    /// Short package description.
     pub description: Option<String>,
+    /// Declared authors.
     pub authors: Vec<String>,
+    /// License string, if declared.
     pub license: Option<String>,
+    /// Search keywords.
     pub keywords: Vec<String>,
+    /// Universe categories.
     pub categories: Vec<String>,
+    /// Academic disciplines.
     pub disciplines: Vec<String>,
+    /// Custom entrypoint file, when the package overrides the default.
     pub entrypoint: Option<String>,
+    /// Source repository URL.
     pub repository: Option<String>,
+    /// Project homepage URL.
     pub homepage: Option<String>,
+    /// Minimum Typst compiler version required by the package.
     pub compiler: Option<String>,
+    /// Unix timestamp of the package's last index update.
     pub updated_at: Option<i64>,
+    /// Whether the package is marked as a template.
     pub template: bool,
 }
 
 /// One row of the cached package metadata.
 #[derive(Debug, Clone)]
 pub struct PackageEntry {
+    /// Package namespace, e.g. `preview`.
     pub namespace: String,
+    /// Package name within the namespace.
     pub name: String,
+    /// Version string.
     pub version: String,
+    /// Which storage location the entry was found in.
     pub origin: PackageOrigin,
     /// Directory of a local package; `None` for Universe index entries.
     pub path: Option<PathBuf>,
@@ -368,7 +386,9 @@ impl Downloader for GatedDownloader {
 /// Process-wide package loader. Kept across calls so that the Universe index
 /// and downloaded package files are reused; `FileStore` is per-call instead.
 pub struct PackageRuntime {
+    /// Typst's package loader, covering data, cache and Universe sources.
     pub packages: Arc<SystemPackages>,
+    /// Cached local listing and Universe index consumed by [`crate::query`].
     pub metadata: Arc<MetadataCache>,
     configured: Arc<AtomicBool>,
     proxy: Option<String>,
@@ -529,18 +549,27 @@ pub fn reset() {
     PACKAGES.reset();
 }
 
+/// Snapshot of the package loader's directories, download policy and cached
+/// local package count.
 pub struct PackageStatus {
+    /// Package data directory, if one was resolved.
     pub data: Option<String>,
+    /// Package cache directory, if one was resolved.
     pub cache: Option<String>,
     /// Configured download policy.
     pub downloads: bool,
     /// Whether downloads are allowed for this call (policy or opt-in).
     pub downloads_active: bool,
+    /// Configured proxy URL, if any.
     pub proxy: Option<String>,
+    /// Error from parsing the configured proxy, if any.
     pub proxy_error: Option<String>,
+    /// Number of locally installed packages in the cached listing.
     pub count: usize,
 }
 
+/// Build the package loader if needed and return a [`PackageStatus`] snapshot.
+/// This scans the local package directories but performs no network request.
 pub fn package_status() -> PackageStatus {
     let runtime = package_runtime();
     let data = runtime

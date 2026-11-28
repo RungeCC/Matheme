@@ -37,7 +37,9 @@ pub enum WorldDate {
     Fixed(i64),
     /// Use a fixed Unix timestamp and its local offset in minutes.
     FixedLocal {
+        /// Unix timestamp in seconds since `1970-01-01T00:00:00Z`.
         unix_seconds: i64,
+        /// Local timezone offset in minutes east of UTC.
         offset_minutes: i32,
     },
     /// Disable `datetime.today()`.
@@ -81,6 +83,8 @@ pub struct MathemeWorld {
 }
 
 impl MathemeWorld {
+    /// Build a world with default features and the system date. See
+    /// [`MathemeWorld::with_options`] for explicit feature and date control.
     pub fn new(source_text: String, inputs: Dict, base_path: PathBuf) -> Self {
         Self::with_options(
             source_text,
@@ -91,6 +95,10 @@ impl MathemeWorld {
         )
     }
 
+    /// Build a world with explicit Typst features and date resolution.
+    ///
+    /// The source, inputs and file cache live only for this compilation; fonts
+    /// and the package loader are shared process-wide.
     pub fn with_options(
         source_text: String,
         inputs: Dict,

@@ -32,7 +32,9 @@ pub use wl::{page_to_expr, pages_to_expr};
 #[cfg(feature = "wl")]
 #[derive(Debug, Clone)]
 pub struct GraphicsExport {
+    /// Wolfram Language list of ``System`Graphics`` expressions, one per exported page.
     pub graphics: matheme_wl::Expr,
+    /// Fidelity-degradation warnings raised while extracting the exported pages.
     pub warnings: Vec<DegradationWarning>,
 }
 

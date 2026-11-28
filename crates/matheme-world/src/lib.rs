@@ -35,12 +35,16 @@ fn deserialize_name<T: serde::de::DeserializeOwned>(name: &str) -> Option<T> {
 /// Which process-wide caches to drop in [`clear_caches`].
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct CacheSelection {
+    /// Whether to drop the font book and its lazily loaded faces.
     pub fonts: bool,
+    /// Whether to drop the package loader and its cached metadata.
     pub packages: bool,
+    /// Whether to evict all memoized compilation results (comemo).
     pub memoization: bool,
 }
 
 impl CacheSelection {
+    /// Select every cache domain.
     pub const fn all() -> Self {
         Self {
             fonts: true,
@@ -49,6 +53,7 @@ impl CacheSelection {
         }
     }
 
+    /// Whether no cache domain was selected.
     pub const fn is_empty(&self) -> bool {
         !self.fonts && !self.packages && !self.memoization
     }
@@ -57,12 +62,16 @@ impl CacheSelection {
 /// Individual process-wide cache domains that can be cleared.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CacheTarget {
+    /// The font book and its lazily loaded faces.
     Fonts,
+    /// The package loader, including the Universe index and metadata.
     Packages,
+    /// Typst's memoized compilation results (comemo).
     Memoization,
 }
 
 impl CacheTarget {
+    /// Stable display name of the cache domain, e.g. `"Memoization"`.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Fonts => "Fonts",

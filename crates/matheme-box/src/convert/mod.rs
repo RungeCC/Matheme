@@ -40,6 +40,7 @@ use crate::head::Head;
 pub struct ConversionWarning {
     /// Where the warning came from, e.g. `StyleBox/FontWeight`.
     pub field: String,
+    /// The human-readable detail of what the renderer did not lay out.
     pub message: String,
 }
 
@@ -127,6 +128,10 @@ pub(crate) fn arg<'a>(
     })
 }
 
+/// Renders an owned box-tree `Node` into Typst math using a decoded [`Config`].
+///
+/// Recognized-but-dropped features are collected as [`ConversionWarning`]s in
+/// a mutex so a single `&Converter` can be shared across rayon workers.
 pub struct Converter<'a> {
     config: &'a Config,
     /// Recognized-but-dropped features, drained by `render_with_warnings`.
@@ -135,6 +140,7 @@ pub struct Converter<'a> {
 }
 
 impl<'a> Converter<'a> {
+    /// Create a renderer that applies `config` to the trees it is given.
     pub fn new(config: &'a Config) -> Self {
         Self {
             config,
@@ -142,6 +148,10 @@ impl<'a> Converter<'a> {
         }
     }
 
+    /// Render a box tree into a trimmed Typst string.
+    ///
+    /// Returns [`Unsupported`] when a node needs WL evaluation or lies outside
+    /// the claimed subset, so the caller can hand the tree to the WL renderer.
     pub fn render(&self, node: &Node) -> Result<String, Unsupported> {
         let ctx = Ctx {
             config: self.config,

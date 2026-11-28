@@ -7,6 +7,13 @@
 /Kernel/ArgumentTypes.wl
 /Kernel/TypstForm/NativeCapabilities.wl
 
+# Documentation sources are tracked: Markdown guides under docs/ and rustdoc
+# comments in Rust sources. Override any broad local excludes (e.g. info/exclude).
+!docs/
+# Generated artifacts inside docs/ (future help notebooks, local site builds).
+docs/**/.ipynb_checkpoints/
+docs/**/_build/
+
 # Local scratch space: probe scripts, logs, WSTP SDK alias (see scripts/setup-wstp.nu)
 /.tmp/
 

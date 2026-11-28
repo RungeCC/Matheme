@@ -35,12 +35,18 @@ use crate::world::{MathemeWorld, WorldDate};
 /// stays bounded in long-running sessions.
 pub const COMEMO_MAX_AGE: usize = 10;
 
+/// Artifact to export from a compiled document. Deserialized from lowercase
+/// names (`pdf`, `svg`, `html`); defaults to [`OutputFormat::Pdf`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum OutputFormat {
+    /// Paginated PDF output, honoring [`CompileRequest::pdf_standards`],
+    /// tagging and timestamp options.
     #[default]
     Pdf,
+    /// One standalone SVG string per exported page.
     Svg,
+    /// HTML output. Page-range filtering is not supported for this format.
     Html,
 }
 
@@ -53,10 +59,12 @@ impl FromStr for OutputFormat {
 }
 
 impl OutputFormat {
+    /// Parse a case-insensitive format name, returning `None` when unknown.
     pub fn parse(name: &str) -> Option<Self> {
         name.parse().ok()
     }
 
+    /// The Typst compilation [`Target`]: paged for PDF/SVG, HTML for HTML.
     pub fn target(self) -> Target {
         match self {
             Self::Pdf | Self::Svg => Target::Paged,
@@ -64,6 +72,7 @@ impl OutputFormat {
         }
     }
 
+    /// Lowercase file extension for the exported artifact (`pdf`, `svg`, `html`).
     pub fn extension(self) -> &'static str {
         match self {
             Self::Pdf => "pdf",
@@ -73,51 +82,87 @@ impl OutputFormat {
     }
 }
 
+/// Which Typst code expressions to evaluate after a successful compilation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EvaluateSpec {
+    /// Evaluate one code string and return a single value.
     Single(String),
+    /// Evaluate several code strings in sequence, returning one value each.
     List(Vec<String>),
+    /// Evaluate named code strings, pairing each key with its resulting value.
     Map(Vec<(String, String)>),
 }
 
+/// Values produced by evaluating an [`EvaluateSpec`] against the compiled
+/// document's scope and introspector.
 #[derive(Debug, Clone)]
 pub enum EvaluatedValues {
+    /// The value of a [`EvaluateSpec::Single`] expression.
     Single(Value),
+    /// One value per expression in an [`EvaluateSpec::List`].
     List(Vec<Value>),
+    /// Key/value pairs from an [`EvaluateSpec::Map`].
     Map(Vec<(String, Value)>),
 }
 
+/// The exported artifact from a successful [`compile`].
 #[derive(Debug, Clone)]
 pub enum CompileOutput {
+    /// The exported PDF document and page counts.
     Pdf {
+        /// The complete PDF document.
         bytes: Vec<u8>,
         /// Number of pages actually written into `bytes` (after `Pages` filtering).
         pages: usize,
         /// Total number of pages in the compiled document (before `Pages` filtering).
         total_pages: usize,
     },
+    /// One SVG document per exported page.
     Svg {
+        /// SVG strings, one per exported page, in page order.
         pages: Vec<String>,
+        /// Total number of pages in the compiled document (before filtering).
         total_pages: usize,
     },
+    /// The exported HTML document.
     Html {
+        /// The HTML text produced by Typst's HTML exporter.
         html: String,
     },
 }
 
+/// Complete inputs for [`compile`]: source text, environment, export options
+/// and optional post-compilation evaluation.
 pub struct CompileRequest {
+    /// Typst source text compiled as the in-memory main file.
     pub source: String,
+    /// Values injected into the document as `sys.inputs`.
     pub inputs: Dict,
+    /// Project root for relative file paths; relative values are resolved
+    /// against the current working directory.
     pub base_path: PathBuf,
+    /// Whether package downloads are allowed for this call in addition to the
+    /// configured download policy.
     pub allow_downloads: bool,
+    /// Artifact format to export.
     pub format: OutputFormat,
+    /// Optional 1-based page ranges to export; `None` exports every page.
+    /// Not supported for [`OutputFormat::Html`].
     pub pages: Option<PageRanges>,
+    /// PDF standards (e.g. PDF/A) the exported PDF must conform to.
     pub pdf_standards: PdfStandards,
+    /// Whether to produce a tagged (accessible) PDF.
     pub pdf_tagged: bool,
+    /// Fixed timestamp embedded in the PDF metadata; `None` uses Typst's default.
     pub pdf_timestamp: Option<Timestamp>,
+    /// How `World::today` resolves the current date for this compilation.
     pub world_date: WorldDate,
+    /// Typst features to enable; [`Feature::Html`] is added automatically for
+    /// HTML output.
     pub features: Vec<Feature>,
+    /// Optional expressions to evaluate after compilation, see [`EvaluateSpec`].
     pub evaluate: Option<EvaluateSpec>,
+    /// Host-supplied diagnostics prepended to the compiler's own.
     pub extra_diagnostics: Vec<Diagnostic>,
 }
 
@@ -139,42 +184,69 @@ impl CompileRequest {
     }
 }
 
+/// Result of a successful [`compile`].
 pub struct CompileSuccess {
+    /// The exported artifact.
     pub output: CompileOutput,
+    /// Evaluated values, if [`CompileRequest::evaluate`] was requested.
     pub evaluated: Option<EvaluatedValues>,
+    /// All diagnostics collected during compilation and export.
     pub diagnostics: Vec<Diagnostic>,
+    /// Human-readable rendering of `diagnostics` in `typst-cli` style.
     pub formatted: String,
 }
 
+/// The format-independent portion of [`CompileRequest`], shared by the paged
+/// (PDF/SVG/Graphics) and HTML pipelines.
 pub struct PagedCompileRequest {
+    /// Typst source text compiled as the in-memory main file.
     pub source: String,
+    /// Values injected into the document as `sys.inputs`.
     pub inputs: Dict,
+    /// Project root for relative file paths; relative values are resolved
+    /// against the current working directory.
     pub base_path: PathBuf,
+    /// Whether package downloads are allowed for this call.
     pub allow_downloads: bool,
+    /// Optional 1-based page ranges to export; `None` exports every page.
     pub pages: Option<PageRanges>,
+    /// How `World::today` resolves the current date for this compilation.
     pub world_date: WorldDate,
+    /// Typst features to enable.
     pub features: Vec<Feature>,
+    /// Optional expressions to evaluate after compilation.
     pub evaluate: Option<EvaluateSpec>,
+    /// Host-supplied diagnostics prepended to the compiler's own.
     pub extra_diagnostics: Vec<Diagnostic>,
 }
 
+/// Result of [`compile_paged_with`] with a caller-supplied output type `T`.
 #[derive(Debug)]
 pub struct PagedCompileSuccess<T> {
+    /// The caller-supplied export result.
     pub output: T,
     /// Number of pages exported after applying `Pages` filtering.
     pub exported_pages: usize,
     /// Total number of pages in the compiled document before filtering.
     pub total_pages: usize,
+    /// Evaluated values, if evaluation was requested.
     pub evaluated: Option<EvaluatedValues>,
+    /// All diagnostics collected during compilation and export.
     pub diagnostics: Vec<Diagnostic>,
+    /// Human-readable rendering of `diagnostics` in `typst-cli` style.
     pub formatted: String,
 }
 
+/// Diagnostics from a compilation that did not produce an artifact.
 #[derive(Debug)]
 pub struct CompileFailure {
+    /// Message of the first error, used as the short failure summary.
     pub summary: String,
+    /// Number of errors in `diagnostics`.
     pub error_count: usize,
+    /// All diagnostics collected during compilation and export.
     pub diagnostics: Vec<Diagnostic>,
+    /// Human-readable rendering of `diagnostics` in `typst-cli` style.
     pub formatted: String,
 }
 
@@ -256,15 +328,21 @@ pub fn parse_page_str(spec: &str) -> Result<PageRanges, String> {
     Ok(PageRanges::new(ranges))
 }
 
+/// Parse a case-insensitive PDF standard name such as `a-2b`, returning an
+/// error for unknown names.
 pub fn parse_pdf_standard(name: &str) -> Result<PdfStandard, String> {
     crate::deserialize_name(name).ok_or_else(|| format!("unknown PDFStandard: {name:?}"))
 }
 
+/// Validate a combination of PDF standards via [`PdfStandards::new`], returning
+/// an error message when the combination is invalid.
 pub fn validate_pdf_standards(standards: &[PdfStandard]) -> Result<PdfStandards, String> {
     PdfStandards::new(standards)
         .map_err(|err| format!("invalid PDFStandard combination: {}", err.message()))
 }
 
+/// Whether any of `standards` requires a tagged PDF (PDF/UA or a PDF/A
+/// conformance level ending in `a`).
 pub fn pdf_standards_require_tags(standards: &[PdfStandard]) -> bool {
     standards.iter().any(|standard| {
         matches!(
@@ -283,17 +361,21 @@ enum FeatureName {
     A11yExtras,
 }
 
+/// Parse a single case-insensitive Typst feature name (kebab-case, e.g.
+/// `a11y-extras`), returning an error when unknown.
 pub fn parse_feature(name: &str) -> Result<Feature, String> {
     deserialize_feature(name.to_ascii_lowercase().as_str().into_deserializer())
         .map_err(|_: serde::de::value::Error| format!("unknown Typst feature: {name:?}"))
 }
 
+/// Serde helper that deserializes one [`Feature`] from its kebab-case name.
 pub fn deserialize_feature<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Feature, D::Error> {
     FeatureName::deserialize(deserializer)
 }
 
+/// Parse a list of feature names, failing on the first unknown name.
 pub fn parse_features(names: &[String]) -> Result<Vec<Feature>, String> {
     names.iter().map(|name| parse_feature(name)).collect()
 }

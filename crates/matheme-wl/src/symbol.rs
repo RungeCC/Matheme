@@ -119,24 +119,43 @@ impl Symbol {
     }
 
     // Convenience aliases for the most commonly used fundamental symbols.
+    /// Alias for [`fundamental::TRUE`].
     pub const TRUE: Self = fundamental::TRUE;
+    /// Alias for [`fundamental::FALSE`].
     pub const FALSE: Self = fundamental::FALSE;
+    /// Alias for [`fundamental::NULL`].
     pub const NULL: Self = fundamental::NULL;
+    /// Alias for [`fundamental::NONE`].
     pub const NONE: Self = fundamental::NONE;
+    /// Alias for [`fundamental::AUTOMATIC`].
     pub const AUTOMATIC: Self = fundamental::AUTOMATIC;
+    /// Alias for [`fundamental::ALL`].
     pub const ALL: Self = fundamental::ALL;
+    /// Alias for [`fundamental::FULL`].
     pub const FULL: Self = fundamental::FULL;
+    /// Alias for [`fundamental::INDETERMINATE`].
     pub const INDETERMINATE: Self = fundamental::INDETERMINATE;
+    /// Alias for [`fundamental::DIRECTED_INFINITY`].
     pub const DIRECTED_INFINITY: Self = fundamental::DIRECTED_INFINITY;
+    /// Alias for [`fundamental::LIST`].
     pub const LIST: Self = fundamental::LIST;
+    /// Alias for [`fundamental::ASSOCIATION`].
     pub const ASSOCIATION: Self = fundamental::ASSOCIATION;
+    /// Alias for [`fundamental::RULE`].
     pub const RULE: Self = fundamental::RULE;
+    /// Alias for [`fundamental::RULE_DELAYED`].
     pub const RULE_DELAYED: Self = fundamental::RULE_DELAYED;
+    /// Alias for [`fundamental::BYTE_ARRAY`].
     pub const BYTE_ARRAY: Self = fundamental::BYTE_ARRAY;
+    /// Alias for [`fundamental::QUANTITY`].
     pub const QUANTITY: Self = fundamental::QUANTITY;
+    /// Alias for [`fundamental::RGB_COLOR`].
     pub const RGB_COLOR: Self = fundamental::RGB_COLOR;
+    /// Alias for [`fundamental::DATE_OBJECT`].
     pub const DATE_OBJECT: Self = fundamental::DATE_OBJECT;
+    /// Alias for [`fundamental::TIME_OBJECT`].
     pub const TIME_OBJECT: Self = fundamental::TIME_OBJECT;
+    /// Alias for [`fundamental::SPAN`].
     pub const SPAN: Self = fundamental::SPAN;
 }
 

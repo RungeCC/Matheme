@@ -59,10 +59,12 @@ impl<'a> Normal<'a> {
         self.elements().get(index)
     }
 
+    /// Number of elements in the expression.
     pub fn len(&self) -> usize {
         self.raw.elements().len()
     }
 
+    /// Whether the expression has no elements.
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }

@@ -32,6 +32,7 @@ pub enum Stage {
 }
 
 impl Stage {
+    /// The stable wire spelling of this stage: `Config`, `Ast`, or `Converter`.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Config => "Config",
@@ -54,6 +55,7 @@ pub enum Kind {
 }
 
 impl Kind {
+    /// The stable wire spelling of this kind: `Unsupported` or `Malformed`.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Unsupported => "Unsupported",
@@ -74,11 +76,19 @@ impl fmt::Display for Kind {
     }
 }
 
+/// A structured reason to hand a box tree back to the WL reference renderer.
+///
+/// [`Stage`] says which plane rejected the input and [`Kind`] says why; `field`
+/// names the responsible object and `reason` carries the human-readable detail.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Unsupported {
+    /// The plane that rejected the input.
     pub stage: Stage,
+    /// Whether the shape is legal but unclaimed, or violates the box grammar.
     pub kind: Kind,
+    /// The responsible config key, box head, renderer feature, or `"Tree"`.
     pub field: String,
+    /// The human-readable detail.
     pub reason: String,
 }
 

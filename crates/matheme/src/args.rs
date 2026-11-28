@@ -108,7 +108,7 @@ pub(crate) mod schema {
 // Declarative macros (`wl_args!` and `wl_actions!`)
 // ---------------------------------------------------------------------------
 
-/// Define a typed argument struct and its single-pass [`FromArgs`] parser.
+/// Define a typed argument struct and its single-pass `FromArgs` parser.
 ///
 /// Each bracketed decoder reads the value and supplies its Wolfram pattern.
 /// Fields without `= default` are required; fields with `= default` are
@@ -204,13 +204,19 @@ macro_rules! wl_actions {
             ),* $(,)?
         }
     ) => {
+        /// A Wolfram Language action exposed by the bridge, parsed from the
+        /// `"Action"` field of the call envelope.
         $vis enum $enum_name {
             $(
+                /// A declared action. Tuple variants carry that action's typed
+                /// argument struct; unit variants accept an empty association.
                 $variant $(($args))?,
             )*
         }
 
         impl $enum_name {
+            /// Iterate over each action's WL name paired with the Wolfram
+            /// expression patterns describing its argument keys.
             pub fn wl_actions() -> impl Iterator<Item = (&'static str, Vec<(&'static str, String)>)> {
                 [
                     $(
@@ -219,11 +225,14 @@ macro_rules! wl_actions {
                 ].into_iter()
             }
 
+            /// Every declared action name, in declaration order.
             #[allow(dead_code)]
             pub const ALL_NAMES: &'static [&'static str] = &[
                 $( $action_name, )*
             ];
 
+            /// Parse a WL action name and its argument association into a typed
+            /// [`Self`], reporting unknown names or invalid keys as a `Failure`.
             pub fn parse(
                 action: &str,
                 entries: &[matheme_wl::Entry<'_>],
@@ -238,6 +247,8 @@ macro_rules! wl_actions {
                 }
             }
 
+            /// Whether this action needs host font paths injected before
+            /// execution; actions marked `no_host_fonts` return `false`.
             pub const fn needs_host_fonts(&self) -> bool {
                 match self {
                     $(
@@ -248,6 +259,8 @@ macro_rules! wl_actions {
                 }
             }
 
+            /// Dispatch to this action's handler and return the uniform WL
+            /// answer association.
             pub fn execute(self) -> $crate::call::Answer {
                 match self {
                     $(

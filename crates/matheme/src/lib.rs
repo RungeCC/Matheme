@@ -1,6 +1,6 @@
 //! WSTP bridge between the Wolfram Language package and `matheme-world`.
 //!
-//! The crate exports one link function. [`call::serve`] reads a single
+//! The crate exports one link function. `call::serve` reads a single
 //! `<|"Action" -> name, "Arguments" -> <|…|>|>` envelope, parses it into an
 //! [`Action`] via the declarative [`wl_actions!`] schema, and writes back the
 //! uniform result association.

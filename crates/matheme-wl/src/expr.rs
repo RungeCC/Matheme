@@ -52,22 +52,27 @@ impl Expr {
         self.0
     }
 
+    /// Build a WL String atom.
     pub fn string(value: impl Into<String>) -> Self {
         RawExpr::new(ExprKind::String(value.into())).into()
     }
 
+    /// Build a WL Symbol atom from a borrowed or owned [`Symbol`].
     pub fn symbol(symbol: impl Borrow<Symbol>) -> Self {
         RawExpr::new(ExprKind::Symbol(RawSymbol::new(symbol.borrow().as_str()))).into()
     }
 
+    /// Build the WL symbol `True` or `False`.
     pub fn boolean(value: bool) -> Self {
         Self::symbol(if value { Symbol::TRUE } else { Symbol::FALSE })
     }
 
+    /// Build the WL symbol `Null`.
     pub fn null() -> Self {
         Self::symbol(Symbol::NULL)
     }
 
+    /// Build a WXF `ByteArray` atom from raw bytes.
     pub fn bytes(bytes: impl Into<Vec<u8>>) -> Self {
         RawExpr::new(ExprKind::ByteArray(bytes.into())).into()
     }
@@ -106,6 +111,7 @@ impl Expr {
         .into()
     }
 
+    /// Build a ``System`List`` from values convertible into [`Expr`].
     pub fn list<T: Into<Expr>>(items: impl IntoIterator<Item = T>) -> Self {
         RawExpr::list(
             items
@@ -116,6 +122,7 @@ impl Expr {
         .into()
     }
 
+    /// Build a ``System`Association`` from immediate [`Rule`]s.
     pub fn association(entries: impl IntoIterator<Item = Rule>) -> Self {
         RawExpr::new(ExprKind::Association(
             entries.into_iter().map(Rule::into_raw).collect(),
@@ -135,6 +142,7 @@ impl Expr {
         convert::from_typst(value, warnings)
     }
 
+    /// The string contents, when this is a WL String.
     pub fn as_str(&self) -> Option<&str> {
         match self.0.kind() {
             ExprKind::String(value) => Some(value),
@@ -150,10 +158,12 @@ impl Expr {
         }
     }
 
+    /// Whether this is exactly the given [`Symbol`].
     pub fn is_symbol(&self, symbol: &Symbol) -> bool {
         self.as_symbol() == Some(symbol.as_str())
     }
 
+    /// The boolean value, when this is the WL symbol `True` or `False`.
     pub fn as_bool(&self) -> Option<bool> {
         match self.as_symbol() {
             Some(name) if name == Symbol::TRUE.as_str() => Some(true),
@@ -162,6 +172,7 @@ impl Expr {
         }
     }
 
+    /// The integer value, when this is a WL Integer.
     pub fn as_i64(&self) -> Option<i64> {
         match self.0.kind() {
             ExprKind::Integer(value) => Some(*value),
@@ -169,6 +180,7 @@ impl Expr {
         }
     }
 
+    /// The real value, when this is a WL Real.
     pub fn as_f64(&self) -> Option<f64> {
         match self.0.kind() {
             ExprKind::Real(value) => Some(value.into_inner()),

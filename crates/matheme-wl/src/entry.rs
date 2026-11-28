@@ -18,6 +18,7 @@ pub struct Rule {
 }
 
 impl Rule {
+    /// Construct an immediate rule from a key and a value.
     pub fn new(key: impl Into<Expr>, value: impl Into<Expr>) -> Self {
         Self {
             key: key.into(),
@@ -25,14 +26,17 @@ impl Rule {
         }
     }
 
+    /// The left-hand side of the rule.
     pub fn key(&self) -> &Expr {
         &self.key
     }
 
+    /// The right-hand side of the rule.
     pub fn value(&self) -> &Expr {
         &self.value
     }
 
+    /// Convert into the raw [`RuleEntry`] used by the Wolfram expression library.
     pub fn into_raw(self) -> RuleEntry {
         RuleEntry::rule(self.key.into_raw(), self.value.into_raw())
     }
@@ -48,12 +52,23 @@ impl From<Rule> for Expr {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Entry<'a> {
     /// `key -> value`.
-    Rule { key: &'a Expr, value: &'a Expr },
+    Rule {
+        /// The left-hand side of the immediate rule.
+        key: &'a Expr,
+        /// The right-hand side, already evaluated by WL.
+        value: &'a Expr,
+    },
     /// `key :> value`. The key is kept for diagnostics; the value is not, since
     /// WL has not evaluated it and the bridge must not pretend otherwise.
-    RuleDelayed { key: &'a Expr },
+    RuleDelayed {
+        /// The left-hand side; the unevaluated right-hand side is not kept.
+        key: &'a Expr,
+    },
     /// An element that is not a rule at all.
-    Other { expr: &'a Expr },
+    Other {
+        /// The element itself, for diagnostics.
+        expr: &'a Expr,
+    },
 }
 
 impl<'a> Entry<'a> {

@@ -32,6 +32,7 @@ macro_rules! heads {
         }
 
         impl Head {
+            /// Look up a head by its WL name; unregistered names become [`Head::Other`].
             pub fn from_name(name: &str) -> Self {
                 match name {
                     $( $name => Self::$variant, )*
@@ -39,6 +40,7 @@ macro_rules! heads {
                 }
             }
 
+            /// The WL name of this head.
             pub fn name(&self) -> &str {
                 match self {
                     $( Self::$variant => $name, )*
@@ -52,71 +54,121 @@ macro_rules! heads {
 heads! {
     // ---- Typesetting / formatting -------------------------------------
     // The geometry boxes: everything a math renderer has to lay out.
+    /// A row of elements laid out left to right.
     RowBox => "RowBox",
+    /// A grid of elements (matrix, table, or piecewise layout).
     GridBox => "GridBox",
+    /// A fraction: numerator over denominator.
     FractionBox => "FractionBox",
+    /// A square root.
     SqrtBox => "SqrtBox",
+    /// An nth root with an explicit index.
     RadicalBox => "RadicalBox",
+    /// A base with a subscript.
     SubscriptBox => "SubscriptBox",
+    /// A base with a superscript.
     SuperscriptBox => "SuperscriptBox",
+    /// A base with both a subscript and a superscript.
     SubsuperscriptBox => "SubsuperscriptBox",
+    /// A base with an underscript.
     UnderscriptBox => "UnderscriptBox",
+    /// A base with an overscript.
     OverscriptBox => "OverscriptBox",
+    /// A base with both an underscript and an overscript.
     UnderoverscriptBox => "UnderoverscriptBox",
+    /// Content carrying font and color options.
     StyleBox => "StyleBox",
+    /// Content with alignment or position adjustments.
     AdjustmentBox => "AdjustmentBox",
+    /// Content drawn inside a frame.
     FrameBox => "FrameBox",
+    /// A layout item; recognized but not laid out natively.
     ItemBox => "ItemBox",
+    /// A pane wrapper.
     PaneBox => "PaneBox",
+    /// A panel wrapper.
     PanelBox => "PanelBox",
+    /// Rotated content; recognized but not laid out natively.
     RotationBox => "RotationBox",
+    /// Overlaid content; recognized but not laid out natively.
     OverlayBox => "OverlayBox",
+    /// An inset graphic; recognized but not laid out natively.
     InsetBox => "InsetBox",
 
     // ---- Structural / semantic wrappers --------------------------------
     // All of these display as their first argument and only differ in what
     // they mean on input or copy/paste.
+    /// Content tagged with a semantic tag; `InactiveToken` tags are preserved.
     TagBox => "TagBox",
+    /// A displayed form with an alternative interpretation.
     InterpretationBox => "InterpretationBox",
+    /// Content tagged with an input form.
     FormBox => "FormBox",
+    /// A template expansion identified by a tag and arguments.
     TemplateBox => "TemplateBox",
+    /// A placeholder for a template argument.
     TemplateArgBox => "TemplateArgBox",
+    /// Dynamically updated content.
     DynamicBox => "DynamicBox",
+    /// A dynamic scoping construct.
     DynamicModuleBox => "DynamicModuleBox",
+    /// A wrapper around dynamic content.
     DynamicWrapperBox => "DynamicWrapperBox",
+    /// Content with a namespace scope; recognized but not laid out natively.
     NamespaceBox => "NamespaceBox",
+    /// An error indicator, rendered underlined.
     ErrorBox => "ErrorBox",
+    /// A box-parent marker; recognized but not laid out natively.
     BoxParentBox => "BoxParentBox",
+    /// An evaluation result wrapper; recognized but not laid out natively.
     EvaluationBox => "EvaluationBox",
+    /// Content with a tooltip.
     TooltipBox => "TooltipBox",
+    /// A value wrapper.
     ValueBox => "ValueBox",
+    /// An option value wrapper.
     OptionValueBox => "OptionValueBox",
+    /// A numbering counter; recognized but not laid out natively.
     CounterBox => "CounterBox",
+    /// A dynamic expression.
     Dynamic => "Dynamic",
 
     // ---- Interactive controls the reference converter still renders ------
     // Out of the typesetting group, but `Boxes.wl` renders their label, so the
     // native path has to agree with it rather than treat them as unknown.
+    /// A button control; rendered as its label.
     ButtonBox => "ButtonBox",
+    /// An input field control; rendered as its content.
     InputFieldBox => "InputFieldBox",
 
     // ---- Document containers -------------------------------------------
     // Not boxes in the reference's sense, but `MakeBoxes` emits them and the
     // reference converter has rules for them.
+    /// A notebook cell.
     Cell => "Cell",
+    /// A box-data container.
     BoxData => "BoxData",
+    /// A text-data container.
     TextData => "TextData",
+    /// A notebook of cells.
     Notebook => "Notebook",
 
     // ---- Data heads that occur inside box trees ------------------------
+    /// A `List` of elements.
     List => "List",
+    /// An immediate rule `lhs -> rhs`.
     Rule => "Rule",
+    /// A delayed rule `lhs :> rhs`.
     RuleDelayed => "RuleDelayed",
 
     // ---- Colour specs: only inspected, to detect styles we cannot render
+    /// An RGB color specification; inspected, not rendered.
     RgbColor => "RGBColor",
+    /// A grayscale level specification; inspected, not rendered.
     GrayLevel => "GrayLevel",
+    /// An HSV color specification; inspected, not rendered.
     Hue => "Hue",
+    /// A CMYK color specification; inspected, not rendered.
     CmykColor => "CMYKColor",
 }
 
@@ -239,6 +291,8 @@ impl Head {
         )
     }
 
+    /// Whether this is a color specification head (`RGBColor`, `GrayLevel`,
+    /// `Hue`, `CMYKColor`), inspected only to detect styles that cannot render.
     pub fn is_color(&self) -> bool {
         matches!(
             self,
@@ -246,6 +300,7 @@ impl Head {
         )
     }
 
+    /// Whether this is an immediate or delayed rule head.
     pub fn is_rule(&self) -> bool {
         matches!(self, Self::Rule | Self::RuleDelayed)
     }

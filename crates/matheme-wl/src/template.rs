@@ -24,6 +24,7 @@ impl TemplateError {
         Self(message.into())
     }
 
+    /// The human-readable reason the template could not be read or expanded.
     pub fn message(&self) -> &str {
         &self.0
     }
