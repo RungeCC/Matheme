@@ -39,7 +39,7 @@ MathemeCompileError::usage = "MathemeCompileError is the Failure tag for Typst c
 MathemeInternalError::usage = "MathemeInternalError is the Failure tag for unexpected internal backend panics or invariant violations.";
 MathemeDiagnostic::usage = "MathemeDiagnostic::warning is issued for non-fatal warning diagnostics.";
 TypstForm::unspt = "TypstForm of `1` is not supported.";
-TypstForm::nativefallback = "Native TypstForm path unavailable (`1`/`2`): `3`; using the WL renderer.";
+TypstForm::nativefallback = "Native TypstForm path unavailable (`1` `2` at `3`): `4`; using the WL renderer.";
 TypstForm::unkchar = "Unmapped Wolfram private-use character `1` (`2`) encountered in TypstForm; falling back to text literal.";
 
 $TypstTemplates::usage = "Builtins typst templates";

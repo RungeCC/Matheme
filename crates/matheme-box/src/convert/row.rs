@@ -5,7 +5,7 @@ use super::consts::{
     UNARY_CONTEXT_TOKENS,
 };
 use super::text::{is_number_string, map_char};
-use super::{Converter, Ctx, arg, node_list, unsupported};
+use super::{Converter, Ctx, arg, node_list};
 use crate::ast::Node;
 use crate::error::Unsupported;
 use crate::head::Head;
@@ -62,10 +62,16 @@ impl Converter<'_> {
         }
 
         let Some(ld) = tables::left_delimiter(left) else {
-            return Err(unsupported("RowBox delimiter"));
+            return Err(Unsupported::feature(
+                "RowBox delimiter",
+                "delimiter is not in the native tables",
+            ));
         };
         let Some(rd) = tables::right_delimiter(right) else {
-            return Err(unsupported("RowBox delimiter"));
+            return Err(Unsupported::feature(
+                "RowBox delimiter",
+                "delimiter is not in the native tables",
+            ));
         };
         let inner = self.row(mid, ctx)?;
         let wrapped = if matches!(left, "(" | "[" | "{") && matches!(right, ")" | "]" | "}") {

@@ -3,7 +3,7 @@
 use super::consts::PIECEWISE_MARK;
 use super::{Converter, Ctx, PARALLEL_MIN_ELEMS, arg, node_list};
 use crate::ast::Node;
-use crate::error::Unsupported;
+use crate::error::{Kind, Stage, Unsupported};
 use crate::head::Head;
 
 use rayon::prelude::*;
@@ -51,8 +51,9 @@ impl Converter<'_> {
         ctx: Ctx<'_>,
     ) -> Result<String, Unsupported> {
         if !is_option_list(opts) {
-            return Err(Unsupported::render(
-                "GridBox options need the WL fallback".to_owned(),
+            return Err(Unsupported::box_head(
+                "GridBox",
+                "options need the WL fallback",
             ));
         }
         let delim_arg: String = match delimiter {
@@ -105,7 +106,12 @@ impl Converter<'_> {
     ) -> Result<String, Unsupported> {
         let render_row = |row: &Node| -> Result<String, Unsupported> {
             let cells = node_list(row).ok_or_else(|| {
-                Unsupported::malformed("Piecewise", "row must be a List of cells")
+                Unsupported::new(
+                    Stage::Converter,
+                    Kind::Malformed,
+                    "Piecewise",
+                    "row must be a List of cells",
+                )
             })?;
             let rendered = cells
                 .iter()

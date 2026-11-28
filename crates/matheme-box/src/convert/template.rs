@@ -42,7 +42,7 @@ impl Converter<'_> {
                         .collect::<Result<Vec<_>, _>>()?;
                     template
                         .expand(&rendered)
-                        .map_err(|err| Unsupported::box_head("TemplateRules", err.to_string()))
+                        .map_err(|err| Unsupported::feature("TemplateRules", err.to_string()))
                 }
             };
         }
@@ -177,13 +177,10 @@ impl Converter<'_> {
             // the same way instead of the native side keeping a tag whitelist.
             _ => {
                 if ctx.template_depth >= MAX_TEMPLATE_DEPTH {
-                    return Err(Unsupported::render(format!(
-                        "template expansion too deep: {tag}"
-                    )));
+                    return Err(Unsupported::feature(tag, "template expansion too deep"));
                 }
-                let expansion = tables::template_expansion(tag, inside.len()).ok_or_else(|| {
-                    Unsupported::render(format!("unsupported TemplateBox tag: {tag}"))
-                })?;
+                let expansion = tables::template_expansion(tag, inside.len())
+                    .ok_or_else(|| Unsupported::feature(tag, "unsupported TemplateBox tag"))?;
                 let expanded = substitute_template_args(expansion, inside);
                 self.convert(
                     &expanded,

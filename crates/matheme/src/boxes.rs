@@ -2,8 +2,8 @@
 //!
 //! The Wolfram layer sends an optional native config patch. Anything the
 //! renderer cannot claim is reported as `"Supported" -> False` with the
-//! offending `Stage`/`Field`, so the caller can fall back to the WL reference
-//! converter and, when diagnostics are enabled, explain why.
+//! offending `Stage`/`Kind`/`Field`, so the caller can fall back to the WL
+//! reference converter and, when diagnostics are enabled, explain why.
 //!
 //! An unsupported tree deliberately rides the *success* channel instead of the
 //! error pipeline: "this renderer cannot draw this tree" is a domain outcome,
@@ -34,6 +34,7 @@ fn result_entries(result: Result<String, Unsupported>) -> Vec<Rule> {
         Err(error) => vec![
             Rule::new("Supported", false),
             Rule::new("Stage", error.stage.as_str()),
+            Rule::new("Kind", error.kind.as_str()),
             Rule::new("Field", error.field),
             Rule::new("Reason", error.reason),
         ],
@@ -91,6 +92,7 @@ mod tests {
             fields,
             vec![
                 ("Stage", "Config"),
+                ("Kind", "Unsupported"),
                 ("Field", "BoxRules"),
                 ("Reason", "needs WL"),
             ]

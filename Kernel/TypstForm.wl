@@ -232,20 +232,20 @@ nativeConfigPatch[cfg_Association] := Module[
   |>
 ];
 
-nativeFallback[boxes_, stage_String, field_String, reason_String] := Module[{},
+nativeFallback[boxes_, stage_String, kind_String, field_String, reason_String] := Module[{},
   If[TrueQ[$typstNativeDiagnostics],
-    Message[TypstForm::nativefallback, stage, field, reason]
+    Message[TypstForm::nativefallback, stage, kind, field, reason]
   ];
   convertBox[boxes]
 ];
 
 convertBoxNative[boxes_] := Module[{patch, detail, res, stage, field, reason},
   If[$typstNativeLinkFailed,
-    Return[nativeFallback[boxes, "State", "nativeLinkFailed",
+    Return[nativeFallback[boxes, "State", "Unsupported", "nativeLinkFailed",
       "the native link failed earlier; MathemeClose[] clears this state"]]
   ];
   If[!nativeStateQ[],
-    Return[nativeFallback[boxes, "State", "nativeStateQ",
+    Return[nativeFallback[boxes, "State", "Unsupported", "nativeStateQ",
       "conversion state is not the default"]]
   ];
   patch = If[KeyExistsQ[$typstNativePatchCache, $typstActiveConfig],
@@ -256,7 +256,7 @@ convertBoxNative[boxes_] := Module[{patch, detail, res, stage, field, reason},
     ]  ];
   If[Head[patch] === Failure,
     detail = patch[[2]];
-    Return[nativeFallback[boxes, "Config", Lookup[detail, "Field", "Config"],
+    Return[nativeFallback[boxes, "Config", "Unsupported", Lookup[detail, "Field", "Config"],
       Lookup[detail, "Reason", "config cannot be claimed"]]]
   ];
   res = Quiet[Check[
@@ -268,15 +268,16 @@ convertBoxNative[boxes_] := Module[{patch, detail, res, stage, field, reason},
       StringQ[Lookup[res, "Result", Null]],
     Return[Lookup[res, "Result"]]
   ];
-  stage = If[AssociationQ[res], Lookup[res, "Stage", "Render"], "Call"];
-  field = If[AssociationQ[res], Lookup[res, "Field", "Render"], "Call"];
+  stage = If[AssociationQ[res], Lookup[res, "Stage", "Converter"], "Call"];
+  kind = If[AssociationQ[res], Lookup[res, "Kind", "Unsupported"], "Unsupported"];
+  field = If[AssociationQ[res], Lookup[res, "Field", "Converter"], "Call"];
   reason = If[AssociationQ[res], Lookup[res, "Reason", "native conversion failed"],
     "native call failed"];
   (* A Call-stage failure means the library or the transport, not this tree:
      latch it so the remaining conversions of the session skip the attempt
      instead of re-raising the same failure on every call. *)
   If[stage === "Call", $typstNativeLinkFailed = True];
-  nativeFallback[boxes, stage, field, reason]
+  nativeFallback[boxes, stage, kind, field, reason]
 ];
 
 (* ------------------------------------------------------------------------ *)

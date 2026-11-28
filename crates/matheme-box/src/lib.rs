@@ -16,7 +16,7 @@ mod tables;
 
 pub use config::{Config, NATIVE_CONFIG_VERSION};
 pub use convert::{ConversionWarning, Converter};
-pub use error::{Stage, Unsupported};
+pub use error::{Kind, Stage, Unsupported};
 pub use head::Head;
 use matheme_wl::Expr;
 pub use schema::{OPTIONS, capability_fields, claimed_switches, wolfram_option_schema};
@@ -36,7 +36,7 @@ pub fn boxes_to_typst(boxes: &Expr) -> Result<String, Unsupported> {
 /// the native renderer cannot execute is reported as `Unsupported` with
 /// `stage = Config` and `field = <key>` rather than being ignored.
 pub fn boxes_to_typst_with_config(boxes: &Expr, config: &Config) -> Result<String, Unsupported> {
-    let node = ast::from_wolfram(boxes).map_err(Unsupported::from)?;
+    let node = ast::from_wolfram(boxes)?;
     Converter::new(config).render(&node)
 }
 
@@ -48,7 +48,7 @@ pub fn boxes_to_typst_with_config_and_warnings(
     boxes: &Expr,
     config: &Config,
 ) -> Result<(String, Vec<ConversionWarning>), Unsupported> {
-    let node = ast::from_wolfram(boxes).map_err(Unsupported::from)?;
+    let node = ast::from_wolfram(boxes)?;
     Converter::new(config).render_with_warnings(&node)
 }
 
@@ -121,7 +121,8 @@ mod tests {
     fn wrong_arity_is_malformed_not_unsupported() {
         let frac = box_expr("FractionBox", vec![Expr::string("a")]);
         let err = boxes_to_typst(&frac).unwrap_err();
-        assert_eq!(err.stage, Stage::Malformed);
+        assert_eq!(err.stage, Stage::Converter);
+        assert_eq!(err.kind, Kind::Malformed);
         assert_eq!(err.field, "FractionBox");
 
         let template = box_expr(
@@ -129,7 +130,8 @@ mod tests {
             vec![Expr::string("not-a-list"), Expr::string("Abs")],
         );
         let err = boxes_to_typst(&template).unwrap_err();
-        assert_eq!(err.stage, Stage::Malformed);
+        assert_eq!(err.stage, Stage::Converter);
+        assert_eq!(err.kind, Kind::Malformed);
         assert_eq!(err.field, "TemplateBox");
     }
 

@@ -3,14 +3,16 @@
 //! The WL side computes a *delta* against the effective configuration and
 //! sends it as the `"Config"` association. This module decodes that delta and
 //! exposes it to the renderer. Anything that cannot be decoded as plain data
-//! is rejected with `Stage::Config` / `Field = <key>` so the caller falls back
+//! is rejected with `Stage::Config` / `Field = <key>` — `Kind::Malformed` for
+//! a patch that violates the wire grammar, `Kind::Unsupported` for a
+//! well-formed field the renderer does not claim — so the caller falls back
 //! to the WL reference converter instead of silently rendering the default.
 
 use std::collections::HashMap;
 
 use matheme_wl::{Expr, TypstTemplate, short_name};
 
-use crate::error::Unsupported;
+use crate::error::{Kind, Stage, Unsupported};
 use crate::schema;
 
 /// Wire version of the `"Config"` association. Bumped when the set of wire
@@ -40,23 +42,38 @@ impl Config {
     /// Decode a native config patch. Missing `"Version"` is accepted as a
     /// default-config request; an explicit version must match this build.
     pub fn from_expr(expr: &Expr) -> Result<Self, Unsupported> {
-        let entries = expr
-            .as_association()
-            .ok_or_else(|| Unsupported::config("Config", "native config must be an Association"))?;
+        let entries = expr.as_association().ok_or_else(|| {
+            Unsupported::new(
+                Stage::Config,
+                Kind::Malformed,
+                "Config",
+                "native config must be an Association",
+            )
+        })?;
 
         let mut config = Self::default();
         for entry in entries {
-            let (key_expr, value) = entry
-                .pair()
-                .map_err(|reason| Unsupported::config("Config", reason))?;
+            let (key_expr, value) = entry.pair().map_err(|reason| {
+                Unsupported::new(Stage::Config, Kind::Malformed, "Config", reason)
+            })?;
             let key = key_expr.as_str().ok_or_else(|| {
-                Unsupported::config("Config", "native config keys must be Strings")
+                Unsupported::new(
+                    Stage::Config,
+                    Kind::Malformed,
+                    "Config",
+                    "native config keys must be Strings",
+                )
             })?;
 
             match key {
                 "Version" => {
                     let version = value.as_i64().ok_or_else(|| {
-                        Unsupported::config("Version", "version must be an integer")
+                        Unsupported::new(
+                            Stage::Config,
+                            Kind::Malformed,
+                            "Version",
+                            "version must be an integer",
+                        )
                     })?;
                     if version != NATIVE_CONFIG_VERSION {
                         return Err(Unsupported::config(
@@ -115,20 +132,35 @@ impl Config {
 }
 
 fn decode_string_map(field: &str, expr: &Expr) -> Result<HashMap<String, String>, Unsupported> {
-    let entries = expr
-        .as_association()
-        .ok_or_else(|| Unsupported::config(field, "expected an Association of Strings"))?;
+    let entries = expr.as_association().ok_or_else(|| {
+        Unsupported::new(
+            Stage::Config,
+            Kind::Malformed,
+            field,
+            "expected an Association of Strings",
+        )
+    })?;
     let mut out = HashMap::with_capacity(entries.len());
     for entry in entries {
         let (key, value) = entry
             .pair()
-            .map_err(|reason| Unsupported::config(field, reason))?;
-        let key = key
-            .as_str()
-            .ok_or_else(|| Unsupported::config(field, "override keys must be Strings"))?;
-        let value = value
-            .as_str()
-            .ok_or_else(|| Unsupported::config(field, "override values must be Strings"))?;
+            .map_err(|reason| Unsupported::new(Stage::Config, Kind::Malformed, field, reason))?;
+        let key = key.as_str().ok_or_else(|| {
+            Unsupported::new(
+                Stage::Config,
+                Kind::Malformed,
+                field,
+                "override keys must be Strings",
+            )
+        })?;
+        let value = value.as_str().ok_or_else(|| {
+            Unsupported::new(
+                Stage::Config,
+                Kind::Malformed,
+                field,
+                "override values must be Strings",
+            )
+        })?;
         out.insert(key.to_owned(), value.to_owned());
     }
     Ok(out)
@@ -138,17 +170,27 @@ fn decode_templates(expr: &Expr) -> Result<HashMap<String, RuntimeTemplate>, Uns
     // Errors name the public option ("TemplateRules"), matching what the WL
     // side's `nativeConfigPatch` reports for the same field — never the wire
     // field name, which is not a user-visible concept.
-    let entries = expr
-        .as_association()
-        .ok_or_else(|| Unsupported::config("TemplateRules", "expected an Association"))?;
+    let entries = expr.as_association().ok_or_else(|| {
+        Unsupported::new(
+            Stage::Config,
+            Kind::Malformed,
+            "TemplateRules",
+            "expected an Association",
+        )
+    })?;
     let mut out = HashMap::with_capacity(entries.len());
     for entry in entries {
-        let (key, value) = entry
-            .pair()
-            .map_err(|reason| Unsupported::config("TemplateRules", reason))?;
-        let key = key
-            .as_str()
-            .ok_or_else(|| Unsupported::config("TemplateRules", "template keys must be Strings"))?;
+        let (key, value) = entry.pair().map_err(|reason| {
+            Unsupported::new(Stage::Config, Kind::Malformed, "TemplateRules", reason)
+        })?;
+        let key = key.as_str().ok_or_else(|| {
+            Unsupported::new(
+                Stage::Config,
+                Kind::Malformed,
+                "TemplateRules",
+                "template keys must be Strings",
+            )
+        })?;
         let template = if let Some(text) = value.as_str() {
             RuntimeTemplate::Text(text.to_owned())
         } else {
@@ -162,17 +204,27 @@ fn decode_templates(expr: &Expr) -> Result<HashMap<String, RuntimeTemplate>, Uns
 }
 
 fn decode_switches(expr: &Expr) -> Result<HashMap<String, String>, Unsupported> {
-    let entries = expr
-        .as_association()
-        .ok_or_else(|| Unsupported::config("Switches", "expected an Association"))?;
+    let entries = expr.as_association().ok_or_else(|| {
+        Unsupported::new(
+            Stage::Config,
+            Kind::Malformed,
+            "Switches",
+            "expected an Association",
+        )
+    })?;
     let mut out = HashMap::with_capacity(entries.len());
     for entry in entries {
-        let (key, value) = entry
-            .pair()
-            .map_err(|reason| Unsupported::config("Switches", reason))?;
-        let key = key
-            .as_str()
-            .ok_or_else(|| Unsupported::config("Switches", "switch keys must be Strings"))?;
+        let (key, value) = entry.pair().map_err(|reason| {
+            Unsupported::new(Stage::Config, Kind::Malformed, "Switches", reason)
+        })?;
+        let key = key.as_str().ok_or_else(|| {
+            Unsupported::new(
+                Stage::Config,
+                Kind::Malformed,
+                "Switches",
+                "switch keys must be Strings",
+            )
+        })?;
         if !schema::claimed_switches().contains(&key) {
             return Err(Unsupported::config(
                 key,
@@ -187,7 +239,9 @@ fn decode_switches(expr: &Expr) -> Result<HashMap<String, String>, Unsupported> 
                 short_name(value.as_symbol().unwrap()).to_owned()
             }
             None => {
-                return Err(Unsupported::config(
+                return Err(Unsupported::new(
+                    Stage::Config,
+                    Kind::Malformed,
                     key,
                     "switch values must be Strings or symbolic constants",
                 ));

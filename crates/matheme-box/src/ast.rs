@@ -13,6 +13,7 @@
 
 use matheme_wl::Expr;
 
+use crate::error::{Kind, Stage, Unsupported};
 use crate::head::Head;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -73,12 +74,12 @@ fn system_name(full: &str) -> &str {
 
 /// Build the owned tree, applying the identity-box rewrites that
 /// `stripIdentityBoxes` performs in the WL implementation.
-pub fn from_wolfram(expr: &Expr) -> Result<Node, String> {
+pub fn from_wolfram(expr: &Expr) -> Result<Node, Unsupported> {
     let node = raw_from_wolfram(expr)?;
     strip_identity(node)
 }
 
-fn raw_from_wolfram(expr: &Expr) -> Result<Node, String> {
+fn raw_from_wolfram(expr: &Expr) -> Result<Node, Unsupported> {
     if let Some(value) = expr.as_str() {
         return Ok(Node::Str(value.to_owned()));
     }
@@ -90,13 +91,23 @@ fn raw_from_wolfram(expr: &Expr) -> Result<Node, String> {
     }
     if let Some(value) = expr.as_f64() {
         if !value.is_finite() {
-            return Err(format!("non-finite real in box tree: {value}"));
+            return Err(Unsupported::new(
+                Stage::Ast,
+                Kind::Malformed,
+                "Tree",
+                format!("non-finite real in box tree: {value}"),
+            ));
         }
         return Ok(Node::Num(format!("{}", value)));
     }
     if let Some(normal) = expr.as_normal() {
         let Some(head) = normal.head() else {
-            return Err("compound expression with a non-symbol head".into());
+            return Err(Unsupported::new(
+                Stage::Ast,
+                Kind::Malformed,
+                "Tree",
+                "compound expression with a non-symbol head",
+            ));
         };
         let args = normal
             .elements()
@@ -108,12 +119,17 @@ fn raw_from_wolfram(expr: &Expr) -> Result<Node, String> {
             args,
         });
     }
-    Err(format!("unsupported Wolfram atom: {expr}"))
+    Err(Unsupported::new(
+        Stage::Ast,
+        Kind::Unsupported,
+        "Tree",
+        format!("unsupported Wolfram atom: {expr}"),
+    ))
 }
 
 /// Collapse the boxes that only carry presentation or hold one child, mirroring
 /// `stripIdentityBoxes`. Applied bottom-up, so a rewrite can expose another.
-fn strip_identity(node: Node) -> Result<Node, String> {
+fn strip_identity(node: Node) -> Result<Node, Unsupported> {
     let Node::Box { head, args } = node else {
         return Ok(node);
     };
@@ -144,7 +160,12 @@ fn strip_identity(node: Node) -> Result<Node, String> {
                 args.first().and_then(Node::head),
                 Some(Head::TemplateBox | Head::DynamicModuleBox)
             ) {
-                return Err("InterpretationBox with a template needs the WL fallback".into());
+                return Err(Unsupported::new(
+                    Stage::Ast,
+                    Kind::Unsupported,
+                    "InterpretationBox",
+                    "InterpretationBox with a template needs the WL fallback",
+                ));
             }
             // Otherwise `stripIdentityBoxes` keeps only the display box.
             Ok(args.into_iter().next().unwrap_or(Node::Str(String::new())))

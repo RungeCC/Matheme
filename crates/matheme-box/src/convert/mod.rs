@@ -7,10 +7,10 @@
 //! tokens and character mapping). Hand-written constant tables live in
 //! [`consts`].
 //!
-//! Nodes that need Wolfram evaluation (user rules, `MakeBoxes` callbacks,
+//! Node's that need Wolfram evaluation (user rules, `MakeBoxes` callbacks,
 //! colors, unknown templates, ...) return [`Unsupported`] so the WL layer can
 //! fall back to the original converter; a tree that violates the documented
-//! box grammar instead returns `Stage::Malformed`. Features that are
+//! box grammar instead returns [`Kind::Malformed`]. Features that are
 //! recognized but deliberately not laid out are reported as
 //! [`ConversionWarning`]s rather than dropped silently.
 
@@ -28,7 +28,7 @@ use rayon::prelude::*;
 
 use crate::ast::Node;
 use crate::config::Config;
-use crate::error::Unsupported;
+use crate::error::{Kind, Stage, Unsupported};
 use crate::head::Head;
 
 /// A box-tree feature the renderer recognized but deliberately does not lay
@@ -103,12 +103,6 @@ pub(crate) fn node_list(node: &Node) -> Option<&[Node]> {
 pub(crate) fn matrix_padding_spacer(node: &Node) -> bool {
     let Some(s) = node.as_str() else { return false };
     consts::INVISIBLE_SPACERS.contains(&s) || consts::MATRIX_PADDING_SPACERS.contains(&s)
-}
-
-/// A head the renderer knows but has no rule for — the same set the reference
-/// converter leaves to `handleUnsupportedBox`.
-pub(crate) fn unsupported(head: &str) -> Unsupported {
-    Unsupported::box_head(head, format!("unsupported box head: {head}"))
 }
 
 /// Borrow argument `index` of a box, or report malformed shape. The documented
@@ -219,9 +213,12 @@ impl<'a> Converter<'a> {
         match node {
             Node::Str(value) => text::format_string_token(value, ctx),
             Node::Num(value) => Ok(value.clone()),
-            Node::Sym(name) => Err(Unsupported::render(format!(
-                "bare symbol in box tree: {name}"
-            ))),
+            Node::Sym(name) => Err(Unsupported::new(
+                Stage::Converter,
+                Kind::Malformed,
+                "Tree",
+                format!("bare symbol in box tree: {name}"),
+            )),
             Node::Box { head, args } => match head {
                 Head::RowBox | Head::List => {
                     // `strip_identity` rewrites a one-element `RowBox` into
@@ -313,8 +310,14 @@ impl<'a> Converter<'a> {
                 | Head::RgbColor
                 | Head::GrayLevel
                 | Head::Hue
-                | Head::CmykColor => Err(unsupported(head.name())),
-                Head::Other(_) => Err(unsupported(head.name())),
+                | Head::CmykColor => Err(Unsupported::box_head(
+                    head.name(),
+                    "no native rendering rule; handed to the WL fallback",
+                )),
+                Head::Other(_) => Err(Unsupported::box_head(
+                    head.name(),
+                    "no native rendering rule; handed to the WL fallback",
+                )),
             },
         }
     }

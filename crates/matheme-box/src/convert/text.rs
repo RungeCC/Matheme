@@ -201,9 +201,10 @@ pub(super) fn map_char(text: &str, ctx: Ctx<'_>) -> Result<String, Unsupported> 
     if let Some(c) = text.chars().next() {
         let code = c as u32;
         if (0xe000..=0xf8ff).contains(&code) || (0xf0000..=0x10ffff).contains(&code) {
-            return Err(Unsupported::render(format!(
-                "unmapped private-use character U+{code:04X}"
-            )));
+            return Err(Unsupported::feature(
+                format!("U+{code:04X}"),
+                "unmapped private-use character",
+            ));
         }
     }
     Ok(text.to_owned())

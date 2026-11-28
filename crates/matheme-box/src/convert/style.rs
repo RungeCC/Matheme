@@ -39,15 +39,17 @@ impl Converter<'_> {
                     "Italic" => italic = true,
                     "Underlined" => underline = true,
                     "RGBColor" | "GrayLevel" | "Hue" | "CMYKColor" => {
-                        return Err(Unsupported::render(
-                            "style colors need the WL fallback".to_owned(),
+                        return Err(Unsupported::box_head(
+                            "StyleBox",
+                            "style colors need the WL fallback",
                         ));
                     }
                     _ => {}
                 },
                 Node::Box { head: color, .. } if color.is_color() => {
-                    return Err(Unsupported::render(
-                        "style colors need the WL fallback".to_owned(),
+                    return Err(Unsupported::box_head(
+                        "StyleBox",
+                        "style colors need the WL fallback",
                     ));
                 }
                 Node::Box { head: rule, args } if rule.is_rule() => {
@@ -80,8 +82,9 @@ impl Converter<'_> {
                                 Some(name) => name == "None" || name == "Automatic",
                             };
                             if !inert {
-                                return Err(Unsupported::render(
-                                    "FontColor needs the WL fallback".to_owned(),
+                                return Err(Unsupported::box_head(
+                                    "StyleBox",
+                                    "FontColor needs the WL fallback",
                                 ));
                             }
                         }
