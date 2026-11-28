@@ -102,9 +102,11 @@ fn raw_from_wolfram(expr: &Expr) -> Result<Node, Unsupported> {
     }
     if let Some(normal) = expr.as_normal() {
         let Some(head) = normal.head() else {
+            // WL permits arbitrary expressions as heads (`f[1][2]`,
+            // `Function[...][x]`); this subset only dispatches on symbol heads.
             return Err(Unsupported::new(
                 Stage::Ast,
-                Kind::Malformed,
+                Kind::Unsupported,
                 "Tree",
                 "compound expression with a non-symbol head",
             ));
