@@ -30,6 +30,11 @@ pub enum RuntimeTemplate {
     Typst(TypstTemplate),
 }
 
+/// The decoded native configuration patch.
+///
+/// Holds character and operator overrides, user templates, and switches sent
+/// by the WL side as the `"Config"` association. Build one with
+/// [`Config::from_expr`]; an empty patch is the default configuration.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Config {
     char_overrides: HashMap<String, String>,
@@ -105,10 +110,12 @@ impl Config {
         Ok(config)
     }
 
+    /// The user override for a rendered character, if any.
     pub fn char(&self, text: &str) -> Option<&str> {
         self.char_overrides.get(text).map(String::as_str)
     }
 
+    /// The user override for a named operator, if any.
     pub fn operator(&self, name: &str) -> Option<&str> {
         self.operator_overrides.get(name).map(String::as_str)
     }

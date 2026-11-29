@@ -23,9 +23,13 @@ pub use crate::packages::{PackageEntry, PackageOrigin, UniverseMetadata};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum FontOrigin {
+    /// User-provided `font_paths` (highest priority).
     Custom,
+    /// Font directories contributed by the host application.
     Host,
+    /// Typst's embedded fonts.
     Embedded,
+    /// OS-installed fonts (lowest priority).
     System,
 }
 
@@ -38,6 +42,7 @@ impl FromStr for FontOrigin {
 }
 
 impl FontOrigin {
+    /// Display name (`Custom`, `Host`, `Embedded` or `System`).
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Custom => "Custom",
@@ -47,6 +52,7 @@ impl FontOrigin {
         }
     }
 
+    /// Parse a case-insensitive origin name, returning `None` when unknown.
     pub fn parse(name: &str) -> Option<Self> {
         name.parse().ok()
     }
@@ -57,9 +63,13 @@ impl FontOrigin {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PackageOriginFilter {
+    /// Both the data and cache directories (all installed packages).
     Local,
+    /// Packages in the data directory only.
     Data,
+    /// Downloaded packages in the cache directory only.
     Cache,
+    /// Entries from the Universe index only.
     Universe,
 }
 
@@ -72,6 +82,7 @@ impl FromStr for PackageOriginFilter {
 }
 
 impl PackageOriginFilter {
+    /// Parse a case-insensitive origin name, returning `None` when unknown.
     pub fn parse(name: &str) -> Option<Self> {
         name.parse().ok()
     }
@@ -89,11 +100,14 @@ impl PackageOriginFilter {
 /// Paging applied after filtering. `limit == None` means "all".
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Page {
+    /// Number of leading matched rows to skip.
     pub offset: usize,
+    /// Maximum number of rows to return; `None` returns all remaining rows.
     pub limit: Option<usize>,
 }
 
 impl Page {
+    /// Drop the first `offset` elements of `items`, then truncate to `limit`.
     pub fn slice<T>(&self, items: &mut Vec<T>) {
         let start = self.offset.min(items.len());
         items.drain(..start);
@@ -126,11 +140,14 @@ impl Page {
     }
 }
 
+/// Criteria for a `fonts` query; `None` fields act as wildcards.
 #[derive(Debug, Clone, Default)]
 pub struct FontFilter {
     /// Case-insensitive substring of the family name.
     pub family: Option<String>,
+    /// Restrict results to one font source.
     pub origin: Option<FontOrigin>,
+    /// Restrict results by whether the face's bytes are loaded.
     pub resident: Option<bool>,
     /// Only faces whose coverage contains this codepoint.
     pub character: Option<char>,
@@ -173,12 +190,16 @@ impl FontFilter {
     }
 }
 
+/// Criteria for a `packages` query; `None` fields act as wildcards.
 #[derive(Debug, Clone, Default)]
 pub struct PackageFilter {
     /// Case-insensitive substring of the package name.
     pub name: Option<String>,
+    /// Case-insensitive exact namespace match.
     pub namespace: Option<String>,
+    /// Restrict results to one storage location.
     pub origin: Option<PackageOriginFilter>,
+    /// Exact version string match.
     pub version: Option<String>,
 }
 
@@ -213,13 +234,21 @@ impl PackageFilter {
 pub struct FontFace {
     /// Index into the font book (and `World::font`).
     pub index: usize,
+    /// Font family name.
     pub family: String,
+    /// `"Normal"`, `"Italic"` or `"Oblique"`.
     pub style: &'static str,
+    /// Numeric font weight (e.g. `400` for regular).
     pub weight: u16,
+    /// Font stretch ratio (`1.0` is normal).
     pub stretch: f64,
+    /// Flags such as `Monospace`, `Serif`, `Math` or `Variable`.
     pub flags: Vec<&'static str>,
+    /// Source that supplied the face.
     pub origin: FontOrigin,
+    /// Font file path, or `None` for embedded faces.
     pub path: Option<String>,
+    /// Index within a font collection (`0` for a standalone file).
     pub collection_index: u32,
     /// Whether the face's bytes are currently held in memory.
     pub resident: bool,
@@ -268,28 +297,42 @@ fn build_face(index: usize, info: &FontInfo, metadata: &crate::fonts::FaceMetada
     }
 }
 
+/// Result of a `fonts` query.
 pub struct FontAnswer {
     /// Faces in the cache, before filtering.
     pub total: usize,
+    /// Faces passing the filter, before paging.
     pub matched: usize,
+    /// Faces currently holding their bytes in memory (cache-wide, not filtered).
     pub resident: usize,
+    /// The paged rows.
     pub faces: Vec<FontFace>,
 }
 
+/// Result of a `packages` query.
 pub struct PackageAnswer {
+    /// Number of locally installed packages.
     pub local_total: usize,
+    /// Number of cached Universe index entries (`0` when not fetched).
     pub universe_total: usize,
+    /// Whether the Universe index has been fetched in this loader generation.
     pub universe_cached: bool,
+    /// Entries passing the filter, before paging.
     pub matched: usize,
+    /// The paged rows.
     pub entries: Vec<packages::PackageEntry>,
 }
 
 impl PackageAnswer {
+    /// Total number of local and Universe entries, before filtering.
     pub fn total(&self) -> usize {
         self.local_total + self.universe_total
     }
 }
 
+/// List registered font faces matching `filter`, then apply `page`.
+///
+/// Reads only cached metadata; no font file is loaded by this query.
 pub fn fonts(filter: &FontFilter, page: &Page) -> FontAnswer {
     let cache = fonts::font_cache();
     let total = cache.len();
@@ -323,6 +366,10 @@ pub fn fonts(filter: &FontFilter, page: &Page) -> FontAnswer {
     }
 }
 
+/// List cached package entries matching `filter`, then apply `page`.
+///
+/// This never triggers a download: Universe entries appear only if the index
+/// was already fetched by an earlier compilation or explicit opt-in.
 pub fn packages(filter: &PackageFilter, page: &Page) -> PackageAnswer {
     let runtime = packages::package_runtime();
     let local = runtime.metadata.local();

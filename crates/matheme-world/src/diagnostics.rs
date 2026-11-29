@@ -20,35 +20,52 @@ use crate::world::MathemeWorld;
 /// byte range and the text of the containing line.
 #[derive(Debug, Clone)]
 pub struct Location {
+    /// Display name of the file (`<typst source>` for the in-memory main file).
     pub file: String,
+    /// 1-based line number.
     pub line: i64,
+    /// 1-based byte column within the line.
     pub column: i64,
+    /// Half-open byte range `(start, end)` in the source.
     pub range: (usize, usize),
+    /// Text of the containing line, without its trailing newline.
     pub text: String,
 }
 
+/// An advisory note attached to a [`Diagnostic`], optionally tied to a source
+/// location.
 #[derive(Debug, Clone)]
 pub struct Hint {
+    /// The hint text.
     pub message: String,
+    /// Where the hint applies, if the span could be resolved.
     pub location: Option<Location>,
 }
 
+/// One frame of the trace attached to a [`Diagnostic`].
 #[derive(Debug, Clone)]
 pub struct Trace {
+    /// Human-readable description of the frame, e.g. a function name.
     pub kind: String,
+    /// Where the frame occurred, if the span could be resolved.
     pub location: Option<Location>,
+    /// Text of the line at `location`, or an empty string.
     pub text: String,
 }
 
 /// Diagnostic severity level (host-agnostic).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DiagnosticSeverity {
+    /// An error that prevents a successful compilation.
     Error,
+    /// A non-fatal issue; compilation continues.
     Warning,
+    /// An advisory note, not a warning.
     Hint,
 }
 
 impl DiagnosticSeverity {
+    /// Display name: `"Error"`, `"Warning"` or `"Hint"`.
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Error => "Error",
@@ -57,6 +74,7 @@ impl DiagnosticSeverity {
         }
     }
 
+    /// Plain-text report prefix: `error`, `warning` or `hint`.
     pub const fn report_prefix(self) -> &'static str {
         match self {
             Self::Error => "error",
@@ -82,6 +100,7 @@ pub enum DiagnosticSource {
 }
 
 impl DiagnosticSource {
+    /// Display name of the producing subsystem (`Typst`, `Graphics`, ...).
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Typst => "Typst",
@@ -93,13 +112,21 @@ impl DiagnosticSource {
     }
 }
 
+/// A host-agnostic diagnostic record: severity, producer, message and optional
+/// source location, hints and trace.
 #[derive(Debug, Clone)]
 pub struct Diagnostic {
+    /// Error, warning or hint.
     pub severity: DiagnosticSeverity,
+    /// Subsystem that produced the diagnostic.
     pub source: DiagnosticSource,
+    /// Human-readable message.
     pub message: String,
+    /// Resolved source location, if the diagnostic has a resolvable span.
     pub location: Option<Location>,
+    /// Advisory notes, often suggesting a fix.
     pub hints: Vec<Hint>,
+    /// Typst trace frames recorded for the diagnostic.
     pub trace: Vec<Trace>,
 }
 
@@ -153,6 +180,8 @@ fn trace_location(
     location(id, range, world)
 }
 
+/// Convert a Typst [`SourceDiagnostic`] into a [`Diagnostic`], resolving its
+/// span (and those of its hints and trace) through `world`.
 pub fn from_typst(diag: &SourceDiagnostic, world: &MathemeWorld) -> Diagnostic {
     let location =
         resolve_span(diag.span, world).and_then(|(id, range)| location(id, range, world));

@@ -7,11 +7,19 @@ use std::fmt;
 pub enum WstpError {
     /// Low-level WSTP transport or encoding error (preserving WSTP error code
     /// when available).
-    Transport { code: Option<i32>, message: String },
+    Transport {
+        /// WSTP error code reported by the transport layer, when available.
+        code: Option<i32>,
+        /// Human-readable description of the transport failure.
+        message: String,
+    },
     /// Unexpected WSTP packet or malformed envelope.
     Protocol(String),
     /// Exceeded the configured maximum packet count before receiving a return packet.
-    PacketLimit { max_packets: usize },
+    PacketLimit {
+        /// The packet limit that was reached before a return packet arrived.
+        max_packets: usize,
+    },
     /// Timed out waiting for data from the remote kernel or link peer.
     Timeout(String),
     /// Link/session was left desynchronized and must be reconnected before reuse.
@@ -19,6 +27,8 @@ pub enum WstpError {
 }
 
 impl WstpError {
+    /// Build a [`WstpError::Transport`] error without a WSTP code, for failures
+    /// reported by the wrapper itself such as link launch or activation.
     pub fn transport(message: impl Into<String>) -> Self {
         Self::Transport {
             code: None,
@@ -26,6 +36,8 @@ impl WstpError {
         }
     }
 
+    /// Build a [`WstpError::Protocol`] error for an unexpected packet, malformed
+    /// expression, or other protocol-level violation.
     pub fn protocol(message: impl Into<String>) -> Self {
         Self::Protocol(message.into())
     }

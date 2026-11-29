@@ -1,3 +1,10 @@
+//! Generates the Wolfram-side schema files from Rust declarations.
+//!
+//! Writes `Kernel/ArgumentTypes.wl` from the `wl_args!` / `wl_actions!`
+//! decoders and `Kernel/TypstForm/NativeCapabilities.wl` from the
+//! `matheme-box` configuration schema. Both are build artifacts consumed by
+//! `scripts/build.nu`; they are deliberately not tracked in git.
+
 use std::fmt::Write;
 use std::io;
 use std::path::Path;

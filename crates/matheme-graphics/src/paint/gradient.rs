@@ -197,7 +197,13 @@ pub fn sample_stops(stops: &[GradientStop], s: f64, spread: GradientSpread) -> R
 /// Result of projecting a linear gradient onto Wolfram `LinearGradientFilling`'s
 /// `[0, 1]` centered-square stop domain.
 pub struct ProjectedLinearStops {
+    /// Color stops remapped into the `[0, 1]` domain. When the source gradient
+    /// extends beyond it, padding colors or repeat/reflect cycles (capped at 64
+    /// cycles) are baked in as explicit stops at offsets `0.0` and `1.0`.
     pub stops: Vec<GradientStop>,
+    /// Spread mode for offsets outside `stops`. This is the source gradient's
+    /// spread when its domain already fits `[0, 1]`, otherwise
+    /// [`GradientSpread::Pad`] because the original spread is baked into `stops`.
     pub spread: GradientSpread,
 }
 

@@ -9,27 +9,41 @@ use std::path::PathBuf;
 
 use crate::{Expr, Symbol};
 
+/// A decoder for a single Wolfram Language call argument.
+///
+/// A decoder both reads a value and describes the expression shape it accepts
+/// via [`Decoder::pattern`], so an interface can generate option patterns from
+/// the same declaration it uses to parse arguments. Shapes are checked by
+/// [`Decoder::read`]; mapping a decoded value preserves that shape.
 pub trait Decoder: Sized {
+    /// The typed value produced when a matching expression is decoded.
     type Value;
 
     /// `None` means a shape mismatch. A matching shape can still be invalid.
     fn read(&self, expr: &Expr) -> Option<Result<Self::Value, String>>;
+    /// The WL pattern describing the expression shape this decoder accepts.
     fn pattern(&self) -> String;
+    /// The diagnostic returned when a matching shape is nevertheless invalid.
     fn expected(&self) -> &'static str;
 
+    /// Decode `expr`, reporting [`Decoder::expected`] on a shape mismatch.
     fn decode(&self, expr: &Expr) -> Result<Self::Value, String> {
         self.read(expr)
             .unwrap_or_else(|| Err(self.expected().into()))
     }
 
+    /// Transform a successfully decoded value; the accepted pattern is unchanged.
     fn map<T>(self, map: impl Fn(Self::Value) -> T) -> impl Decoder<Value = T> {
         self.try_map(move |value| Ok(map(value)))
     }
 
+    /// Transform a decoded value with a fallible mapping that may reject it.
     fn try_map<T>(self, map: impl Fn(Self::Value) -> Result<T, String>) -> impl Decoder<Value = T> {
         Map { base: self, map }
     }
 
+    /// Accept either this decoder or `other`, yielding the same value type.
+    /// The accepted patterns are combined with `|`.
     fn or(self, other: impl Decoder<Value = Self::Value>) -> impl Decoder<Value = Self::Value> {
         Either {
             first: self,
@@ -135,6 +149,8 @@ impl<T, F: Fn(&Expr) -> Option<T>, P: Fn() -> String> Decoder for Atom<F, P> {
 
 macro_rules! scalar_decoder {
     ($name:ident, $ty:ty, $pattern:literal, $expected:literal) => {
+        /// Decode a WL scalar atom of the target type via `TryFrom<&Expr>`,
+        /// using this decoder's pattern and expectation message.
         pub fn $name() -> impl Decoder<Value = $ty> {
             Atom {
                 take: |expr: &Expr| <$ty>::try_from(expr).ok(),
@@ -154,6 +170,8 @@ scalar_decoder!(
     "expected a signed 64-bit WL Integer"
 );
 
+/// Decode a non-negative WL Integer into a `usize`; negative or out-of-range
+/// values are rejected.
 pub fn unsigned() -> impl Decoder<Value = usize> {
     integer().try_map(|value| {
         if value < 0 {
@@ -163,12 +181,15 @@ pub fn unsigned() -> impl Decoder<Value = usize> {
     })
 }
 
+/// Decode a positive WL Integer into a [`NonZeroUsize`]; zero and negative
+/// values are rejected.
 pub fn positive() -> impl Decoder<Value = NonZeroUsize> {
     unsigned().try_map(|value| {
         NonZeroUsize::new(value).ok_or_else(|| "expected a positive Integer".into())
     })
 }
 
+/// Decode a WL String containing exactly one character into a `char`.
 pub fn character() -> impl Decoder<Value = char> {
     string().try_map(|value| {
         let mut chars = value.chars();
@@ -179,10 +200,12 @@ pub fn character() -> impl Decoder<Value = char> {
     })
 }
 
+/// Decode a WL String into a [`PathBuf`].
 pub fn path() -> impl Decoder<Value = PathBuf> {
     string().map(PathBuf::from)
 }
 
+/// Accept only the given WL `symbol`, yielding `()` on a match.
 pub fn symbol(symbol: Symbol) -> impl Decoder<Value = ()> {
     let name = symbol.clone();
     Atom {
@@ -192,6 +215,7 @@ pub fn symbol(symbol: Symbol) -> impl Decoder<Value = ()> {
     }
 }
 
+/// Accept a normal expression whose head is `symbol`, yielding the whole [`Expr`].
 pub fn head(symbol: Symbol) -> impl Decoder<Value = Expr> {
     let name = symbol.clone();
     Atom {
@@ -214,6 +238,7 @@ pub fn any() -> impl Decoder<Value = Expr> {
     }
 }
 
+/// Accept a WL Association in either wire form, yielding the [`Expr`] unchanged.
 pub fn association() -> impl Decoder<Value = Expr> {
     Atom {
         pattern: || "_Association".into(),
@@ -222,6 +247,8 @@ pub fn association() -> impl Decoder<Value = Expr> {
     }
 }
 
+/// Decode a WL `List` by decoding each element with `item`, yielding a `Vec`
+/// of the element values.
 pub fn list<T: Decoder>(item: T) -> impl Decoder<Value = Vec<T::Value>> {
     struct List<T>(T);
 

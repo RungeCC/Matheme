@@ -8,13 +8,13 @@
 //! `FontStore` keeps one lazy slot per face and only reads a file when a
 //! document actually selects that font.
 //!
-//! Alongside the book we keep a small per-face [`FaceMetadata`] record: where
+//! Alongside the book we keep a small per-face `FaceMetadata` record: where
 //! the face came from, its file/collection index and whether its bytes are
 //! currently resident. That record is the whole queryable surface of this
 //! cache ([`crate::query`]); reading it never loads a font.
 //!
 //! The collection is rebuilt when the configuration changes
-//! ([`refresh`]) or when the user explicitly asks for a rescan
+//! (`refresh`) or when the user explicitly asks for a rescan
 //! ([`reload_fonts`]); [`reset`] drops it entirely (used by the host-facing
 //! close path).
 //!
@@ -99,6 +99,7 @@ impl<S: FontSource> FontSource for Tracked<S> {
 pub struct FontCache {
     store: FontStore,
     faces: Vec<FaceMetadata>,
+    /// Number of registered faces contributed by each source.
     pub counts: FontCounts,
 }
 
@@ -138,13 +139,18 @@ impl FontCache {
 /// How many faces each source contributed.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct FontCounts {
+    /// Faces from user-provided `font_paths`.
     pub custom: usize,
+    /// Faces from host-provided font directories.
     pub host: usize,
+    /// Faces from Typst's embedded fonts.
     pub embedded: usize,
+    /// Faces from OS-installed fonts.
     pub system: usize,
 }
 
 impl FontCounts {
+    /// Total number of registered faces across all sources.
     pub fn total(&self) -> usize {
         self.custom + self.host + self.embedded + self.system
     }
@@ -227,7 +233,7 @@ static FONTS: LazyCache<FontCache> = LazyCache::new();
 /// Monotonically incremented whenever cached font snapshots or settings change.
 static FONT_GENERATION: AtomicU64 = AtomicU64::new(1);
 
-/// Current font generation, incremented on every [`reload_fonts`], [`refresh`],
+/// Current font generation, incremented on every [`reload_fonts`], `refresh`,
 /// or [`reset`].
 pub fn font_generation() -> u64 {
     FONT_GENERATION.load(Ordering::Acquire)

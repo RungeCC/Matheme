@@ -12,13 +12,22 @@ use std::path::{Path, PathBuf};
 
 use wolfram_app_discovery::WolframApp;
 
+/// A discovered Wolfram kernel together with the installation facts needed to
+/// configure fonts. Candidates are ranked so that explicitly selected kernels
+/// win over automatically discovered ones.
 #[derive(Debug, Clone)]
 pub struct KernelCandidate {
+    /// Path to the `WolframKernel` / `MathKernel` executable.
     pub kernel_path: PathBuf,
+    /// Installation root containing `SystemFiles`, when it can be inferred.
     pub install_dir: Option<PathBuf>,
+    /// Bundled TrueType font directory under the installation, when present.
     pub font_dir: Option<PathBuf>,
+    /// Version string reported by the discovery source, when available.
     pub version: Option<String>,
+    /// Human-readable product name, used when reporting the chosen candidate.
     pub app_name: String,
+    /// Discovery source (flag, environment variable, app discovery, or `PATH`).
     pub source: &'static str,
 }
 

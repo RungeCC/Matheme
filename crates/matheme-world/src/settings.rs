@@ -102,12 +102,19 @@ impl Default for Settings {
 /// A partial update of [`Settings`].
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Patch {
+    /// Extra font directories; [`Update::Reset`] restores the empty default.
     pub font_paths: Update<Vec<PathBuf>>,
+    /// Whether OS fonts are scanned.
     pub system_fonts: Update<bool>,
+    /// Whether Typst's embedded fonts are used.
     pub embedded_fonts: Update<bool>,
+    /// Package data directory; [`Update::Reset`] uses Typst's platform default.
     pub package_data: Update<PathBuf>,
+    /// Package cache directory; [`Update::Reset`] uses Typst's platform default.
     pub package_cache: Update<PathBuf>,
+    /// Proxy URL; [`Update::Reset`] disables the proxy entirely.
     pub proxy: Update<String>,
+    /// Default download permission.
     pub downloads: Update<bool>,
     /// Restore every field to its default before applying the rest.
     pub reset: bool,
@@ -116,8 +123,12 @@ pub struct Patch {
 /// Which caches a patch invalidated.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Changes {
+    /// Whether a font setting changed, triggering a font rescan.
     pub fonts: bool,
+    /// Whether a package directory or proxy setting changed, rebuilding the
+    /// package loader.
     pub packages: bool,
+    /// Whether the configured download permission changed.
     pub downloads: bool,
 }
 
@@ -162,7 +173,9 @@ impl Patch {
 /// Result of applying a patch.
 #[derive(Debug, Clone)]
 pub struct Applied {
+    /// The effective configuration after applying the patch.
     pub settings: Settings,
+    /// Which cache groups the patch invalidated.
     pub changes: Changes,
 }
 

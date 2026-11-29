@@ -13,15 +13,23 @@ use typst_kit::packages::SystemPackages;
 
 use crate::packages::{DownloadBinding, RequestDownloads, active_downloads, package_runtime};
 
+/// File loader for one compilation: the in-memory main source, project files
+/// and Typst Universe packages.
 pub struct MathemeLoader {
+    /// File ID assigned to the in-memory main source.
     pub main: FileId,
+    /// UTF-8 bytes of the source text supplied by the caller.
     pub main_bytes: Vec<u8>,
+    /// Filesystem root used for project-relative paths.
     pub project: FsRoot,
+    /// Process-wide package loader used to resolve package files.
     pub packages: Arc<SystemPackages>,
     download_policy: Option<Arc<RequestDownloads>>,
 }
 
 impl MathemeLoader {
+    /// Create a loader for `main`, capturing the current per-call download
+    /// policy so package lookups use the same permission as the caller.
     pub fn new(main: FileId, source_text: String, base_path: PathBuf) -> Self {
         Self {
             main,

@@ -33,8 +33,8 @@
 /// Build one immediate rule (`Rule`), either `"key" -> value` or `lhs => rhs`.
 ///
 /// `Rule` implements `Into<Expr>` (producing ``System`Rule[lhs, rhs]``), so it
-/// can be used both inside [`assoc!`] / `Expr::association` and directly as an
-/// argument to [`normal!`] or [`list!`].
+/// can be used both inside [`crate::assoc!`] / `Expr::association` and directly
+/// as an argument to [`crate::normal!`] or [`crate::list!`].
 #[macro_export]
 macro_rules! rule {
     ($key:literal -> $value:expr $(,)?) => {

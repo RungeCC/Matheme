@@ -141,8 +141,11 @@ impl EvalOptions {
 /// sideband `MessagePacket` / `TextPacket` output received before `ReturnPacket`.
 #[derive(Debug, Clone)]
 pub struct EvalOutput {
+    /// The expression carried by the terminating `ReturnPacket`.
     pub expr: Expr,
+    /// Text of `MessagePacket` output emitted before the return packet.
     pub messages: Vec<String>,
+    /// Text of standalone `TextPacket` output (such as `Print`) emitted before the return packet.
     pub prints: Vec<String>,
 }
 
@@ -154,6 +157,8 @@ pub struct WstpLink<'a> {
 }
 
 impl<'a> WstpLink<'a> {
+    /// Wrap a borrowed [`Link`]; the wrapper does not own the handle and cannot
+    /// outlive the borrow.
     pub fn new(link: &'a mut Link) -> Self {
         Self { link }
     }

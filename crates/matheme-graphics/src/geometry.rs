@@ -73,9 +73,14 @@ impl BoundsTracker {
 /// for `s in [0, width]`, `t in [0, height]`, where `dir = [cos θ, sin θ]`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct OrientedRect {
+    /// Corner `[x, y]` of the rectangle where `s = t = 0`, in page Y-Up points.
     pub origin: [f64; 2],
+    /// Extent along `dir` (the `s` axis) in Typst points (`pt`).
     pub width: f64,
+    /// Extent along the perpendicular `(-dir[1], dir[0])` (the `t` axis) in Typst points (`pt`).
     pub height: f64,
+    /// Unit direction `[cos θ, sin θ]` of the width axis; combined with the
+    /// perpendicular height axis it forms a right-handed frame.
     pub dir: [f64; 2],
 }
 
