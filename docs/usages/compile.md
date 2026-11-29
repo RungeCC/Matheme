@@ -1,92 +1,93 @@
 ---
-title: "编译与结果"
+title: "Compilation and Results"
 date: "2026-11-29"
 status: "current"
+lang: en
 ---
 
-# 编译与结果
+# Compilation and Results
 
-`MathemeCompile` 与 `MathemeToGraphics` 共享同一套选项。后者等价于前者加上 `"Format" -> "Graphics"`，并把编译结果转换为 Wolfram 矢量 `Graphics`。
+`MathemeCompile` and `MathemeToGraphics` share the same set of options. The latter is equivalent to the former with `"Format" -> "Graphics"` added, and converts the compilation result into a Wolfram vector `Graphics` object.
 
 ```wolfram
 res = MathemeCompile[source, opts];
-res["PDF"]        (* ByteArray —— 当 "Format" -> "PDF" *)
-res["SVG"]        (* 每页一个字符串 —— 当 "Format" -> "SVG" *)
-res["HTML"]       (* 字符串 —— 当 "Format" -> "HTML" *)
-res["Graphics"]   (* Graphics 列表，每页一个 —— 当 "Format" -> "Graphics" *)
+res["PDF"]        (* ByteArray when "Format" -> "PDF" *)
+res["SVG"]        (* one string per page when "Format" -> "SVG" *)
+res["HTML"]       (* a string when "Format" -> "HTML" *)
+res["Graphics"]   (* a list of Graphics, one per page, when "Format" -> "Graphics" *)
 ```
 
-## 1. 选项
+## 1. Options
 
-| 选项 | 默认值 | 含义 |
+| Option | Default | Meaning |
 | --- | --- | --- |
-| `"Inputs"` | `<\|\|>` | 注入为 Typst `sys.inputs`。支持字符串、有符号 64 位整数、机器实数、布尔、列表、Association、`ByteArray`。 |
-| `"BasePath"` | `Directory[]` | 相对 `#include` / `#image` 路径的根目录。 |
-| `"AllowDownloads"` | `False` | 本次调用是否允许下载缺失的 Universe 包。 |
-| `"TypstTemplate"` | `Automatic` | `TypstForm` 输入用 `"Equation"`；字符串输入原样使用。`None` 关闭模板，也可传内置名称、`StringTemplate` / `TemplateObject` 或函数。 |
-| `"Format"` | `"PDF"` | `"PDF"`、`"SVG"`（每页字符串）、`"HTML"`、`"Graphics"`（别名 `"Vector"`）。 |
-| `"Pages"` | `All` | 分页格式支持整数、列表、`Span` 或 `"1,3-5"` 形式的过滤器。PDF 分页需配合 `"PDFTags" -> False`，且必须至少选中一页。HTML 不支持分页。 |
-| `"PDFStandard"` | `Automatic` | PDF 版本、归档标准、无障碍标准，或兼容的组合列表。仅对 PDF 生效。 |
-| `"PDFTags"` | `True` | 输出带标签的 PDF 无障碍结构。仅对 PDF 生效。 |
-| `"CreationTimestamp"` | `Automatic` | `None`、`DateObject` 或 Unix 时间戳。带固定时区偏移时同时作为 Typst `datetime.today()` 的默认偏移。 |
-| `"Features"` | `{}` | 实验性 Typst 特性：`"html"`、`"bundle"`、`"a11y-extras"`。 |
-| `"Evaluate"` | `None` | 在主模块作用域中求值的 Typst 代码；使用项目相对路径、库样式，并可查询整份文档。结果显示在 `"Evaluated"`。 |
+| `"Inputs"` | `<\|\|>` | Injected as Typst `sys.inputs`. Supports strings, signed 64-bit integers, machine reals, booleans, lists, Association, `ByteArray`. |
+| `"BasePath"` | `Directory[]` | The root directory for relative `#include` / `#image` paths. |
+| `"AllowDownloads"` | `False` | Whether downloads of missing Universe packages are allowed for this call. |
+| `"TypstTemplate"` | `Automatic` | `"Equation"` for `TypstForm` input; string input is used as-is. `None` disables templating; you may also pass a built-in name, a `StringTemplate` / `TemplateObject`, or a function. |
+| `"Format"` | `"PDF"` | `"PDF"`, `"SVG"` (one string per page), `"HTML"`, `"Graphics"` (alias `"Vector"`). |
+| `"Pages"` | `All` | Paged formats accept an integer, a list, a `Span`, or a filter of the form `"1,3-5"`. PDF pagination requires `"PDFTags" -> False` and at least one selected page. HTML does not support pagination. |
+| `"PDFStandard"` | `Automatic` | PDF version, archival standard, accessibility standard, or a compatible combination list. Applies only to PDF. |
+| `"PDFTags"` | `True` | Output a tagged PDF accessibility structure. Applies only to PDF. |
+| `"CreationTimestamp"` | `Automatic` | `None`, a `DateObject`, or a Unix timestamp. When it carries a fixed time zone offset, it also serves as the default offset for Typst's `datetime.today()`. |
+| `"Features"` | `{}` | Experimental Typst features: `"html"`, `"bundle"`, `"a11y-extras"`. |
+| `"Evaluate"` | `None` | Typst code evaluated in the main module scope; it uses project-relative paths and library styling, and can query the entire document. The result appears under `"Evaluated"`. |
 
-`"AllowDownloads"` 默认关闭：可以逐次传入 `"AllowDownloads" -> True`，或在 [设置](settings-and-caches.md) 中设定 `"Downloads" -> True`。MiTeX 模板需要下载 `@preview/mitex:0.2.7`，缓存之前须允许下载。
+`"AllowDownloads"` is off by default: you can pass `"AllowDownloads" -> True` for an individual call, or set `"Downloads" -> True` in [settings](settings-and-caches.md). The MiTeX template needs to download `@preview/mitex:0.2.7`; downloads must be allowed before it is cached.
 
-### 校验层次
+### Validation levels
 
-Wolfram 侧在加载共享库之前检查选项名、表达式类型、Serde 枚举值与格式级冲突；Rust 侧校验取值范围与导出器约束。有理数与任意精度实数会转为机器精度并发出警告；超出 Typst 范围的整数变成 `none` 并发出警告。
+The Wolfram side checks option names, expression types, Serde enum values, and format-level conflicts before loading the shared library; the Rust side validates value ranges and exporter constraints. Rational and arbitrary-precision reals are converted to machine precision with a warning; integers outside Typst's range become `none` with a warning.
 
-## 2. 结果
+## 2. Results
 
-成功时返回普通 Association。分页格式携带 `"Pages"`（导出页数）与 `"TotalPages"`（编译总页数）。当存在诊断时还会携带 `"Diagnostics"` 与 `"FormattedCell"`。
+On success, a plain Association is returned. Paged formats include `"Pages"` (the number of pages exported) and `"TotalPages"` (the total number of pages compiled). When diagnostics are present, `"Diagnostics"` and `"FormattedCell"` are also included.
 
 ```wolfram
 pdf = MathemeCompile["= Hello $x^2$"];
 pdf["PDF"]       (* ByteArray *)
-pdf["Pages"]     (* 导出页数 *)
+pdf["Pages"]     (* exported page count *)
 pdf["TotalPages"]
 ```
 
-`MathemeToGraphics` 优先使用 Typst `Frame` 树直接生成的矢量 `Graphics`；也可由 `"SVG"` 或 `"PDF"` 导入，但 `"HTML"` 等非矢量格式会被拒绝。导入路径会做 `PlotRange` / `ImageSize` 归一化，以避免页框裁掉字形下伸部或斜体超界。
+`MathemeToGraphics` prefers vector `Graphics` generated directly from the Typst `Frame` tree; it can also import from `"SVG"` or `"PDF"`, but non-vector formats such as `"HTML"` are rejected. The import path normalizes `PlotRange` / `ImageSize` so that the page box does not clip glyph descenders or italic overhang.
 
-## 3. 模板
+## 3. Templates
 
-内置 `"TypstTemplate"` 预设：
+Built-in `"TypstTemplate"` presets:
 
-| 名称 | 用途 |
+| Name | Purpose |
 | --- | --- |
-| `"Equation"` | 显示数学（`$$…$$`） |
-| `"InlineEquation"` | 行内数学（`$…$`） |
-| `"Text"` | 原样文本 |
-| `"MiTeXEquation"` / `"MiTeXInlineEquation"` / `"MiTeXText"` | 经 `@preview/mitex:0.2.7` 转换 |
+| `"Equation"` | Display math (`$$…$$`) |
+| `"InlineEquation"` | Inline math (`$…$`) |
+| `"Text"` | Text used as-is |
+| `"MiTeXEquation"` / `"MiTeXInlineEquation"` / `"MiTeXText"` | Converted via `@preview/mitex:0.2.7` |
 
 ```wolfram
 MathemeCompile["x^2 + y^2 = z^2", "TypstTemplate" -> "Equation"]
 MathemeCompile["E = mc^2", "TypstTemplate" -> StringTemplate["$``$"]]
-MathemeCompile["E = mc^2", "TypstTemplate" -> None]   (* 不做模板包装 *)
+MathemeCompile["E = mc^2", "TypstTemplate" -> None]   (* no template wrapping *)
 ```
 
-模板必须是 `None`、内置名称字符串、`StringTemplate`、`TemplateObject` 或接受单个字符串的函数；否则返回 `MathemeCallError`。`TypstRaw` 与按类型自定义的 `MakeTypst` 钩子在表达式转换阶段生效，详见 [TypstForm 参数指南](typstform.md)。
+The template must be `None`, a string with a built-in name, `StringTemplate`, `TemplateObject`, or a function accepting a single string; otherwise `MathemeCallError` is returned. `TypstRaw` and type-specific custom `MakeTypst` hooks take effect during expression conversion; see the [TypstForm parameter guide](typstform.md).
 
-## 4. 错误与诊断
+## 4. Errors and diagnostics
 
-失败返回 ErrorTools `Failure` 对象，不中断求值：
+On failure, an ErrorTools `Failure` object is returned without interrupting evaluation:
 
 ```wolfram
 res = MathemeCompile["#let x ="];
 FailureQ[res]         (* True *)
 res[[1]]              (* MathemeCompileError *)
-res["Diagnostics"]    (* 结构化诊断 *)
-res["FormattedCell"]  (* Notebook 就绪的 Code Cell 报告 *)
+res["Diagnostics"]    (* structured diagnostics *)
+res["FormattedCell"]  (* a Notebook-ready Code Cell report *)
 ```
 
-| 标签 | 触发条件 |
+| Tag | Trigger |
 | --- | --- |
-| `MathemeCompileError` | Typst 编译、导出或求值失败 |
-| `MathemeCallError` | 参数、选项、选项组合或设置无效 |
-| `MathemeLibraryError` | 共享库无法加载，或 WSTP 传输 / 信封协议失败 |
-| `MathemeInternalError` | 后端发生意外的 panic 或不变量破坏 |
+| `MathemeCompileError` | Typst compilation, export, or evaluation failure |
+| `MathemeCallError` | Invalid argument, option, option combination, or setting |
+| `MathemeLibraryError` | The shared library cannot be loaded, or a WSTP transfer / envelope protocol failure |
+| `MathemeInternalError` | Unexpected panic or invariant violation in the backend |
 
-`Diagnostics` 的每项含 `"Severity"`（`"Error"` / `"Warning"` / `"Hint"`）、`"Source"`（`"Typst"` / `"Graphics"` / `"Conversion"` / `"Package"` / `"Host"`）、`"Message"`、`"Location"`、`"Hints"` 与 `"Trace"`。warning 以 `MathemeDiagnostic::warning` 消息发出；hint 静默保留在 `Diagnostics` 与 `FormattedCell` 中。
+Each entry in `Diagnostics` has `"Severity"` (`"Error"` / `"Warning"` / `"Hint"`), `"Source"` (`"Typst"` / `"Graphics"` / `"Conversion"` / `"Package"` / `"Host"`), `"Message"`, `"Location"`, `"Hints"`, and `"Trace"`. Warnings are emitted as `MathemeDiagnostic::warning` messages; hints are kept silently in `Diagnostics` and `FormattedCell`.

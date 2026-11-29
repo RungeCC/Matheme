@@ -1,115 +1,116 @@
 ---
-title: "开发说明"
+title: "Development Notes"
 date: "2026-11-29"
 status: "current"
+lang: en
 ---
 
-# 开发说明
+# Development Notes
 
-## 1. 环境准备
+## 1. Environment Setup
 
-| 依赖 | 用途 |
+| Dependency | Purpose |
 | --- | --- |
-| Rust 工具链（edition 2024） | 编译 `matheme` 共享库与各内部 crate |
-| [Nushell](https://www.nushell.sh/) | 运行 `scripts/*.nu` 构建脚本 |
-| Wolfram 15.0 + WSTP DeveloperKit | 提供 `wstp.h` 与链接库；同时提供 `wolframscript` |
-| `Wolfram/ErrorTools` paclet | 随 Wolfram 15 分发，运行时依赖 |
-| Linux 额外依赖 | `openssl`、`util-linux-libs` / `libuuid` |
+| Rust toolchain (edition 2024) | Build the `matheme` shared library and the internal crates |
+| [Nushell](https://www.nushell.sh/) | Run the `scripts/*.nu` build scripts |
+| Wolfram 15.0 + WSTP DeveloperKit | Provide `wstp.h` and the link libraries; also provide `wolframscript` |
+| `Wolfram/ErrorTools` paclet | Distributed with Wolfram 15; runtime dependency |
+| Additional Linux dependencies | `openssl`, `util-linux-libs` / `libuuid` |
 
-`scripts/setup-wstp.nu` 会按 `$env.WSTP_SDK_DIR` → `wolframscript` 探测 → 平台默认路径的顺序查找 DeveloperKit 的 `CompilerAdditions` 目录，把所需库复制到 `.tmp/wstp-compiler-additions/`。`.cargo/config.toml` 把 `WSTP_COMPILER_ADDITIONS_DIRECTORY` 指向这里。若自动探测失败，显式传入：
+`scripts/setup-wstp.nu` looks for the DeveloperKit's `CompilerAdditions` directory in the order `$env.WSTP_SDK_DIR` → `wolframscript` detection → platform default paths, copies the required libraries to `.tmp/wstp-compiler-additions/`, and `.cargo/config.toml` points `WSTP_COMPILER_ADDITIONS_DIRECTORY` there. If automatic detection fails, pass it explicitly:
 
 ```sh
-nu scripts/setup-wstp.nu --sdk-dir <CompilerAdditions 目录>
-nu scripts/build.nu --sdk-dir <CompilerAdditions 目录>
+nu scripts/setup-wstp.nu --sdk-dir <CompilerAdditions directory>
+nu scripts/build.nu --sdk-dir <CompilerAdditions directory>
 ```
 
-MacOSX 与 Linux ARM64 也支持；`scripts/build.nu --target <triple>` 可交叉编译到 `x86_64-apple-darwin`、`aarch64-apple-darwin`、`aarch64-unknown-linux-gnu` 等目标。
+MacOSX and Linux ARM64 are also supported; `scripts/build.nu --target <triple>` can cross-compile to targets such as `x86_64-apple-darwin`, `aarch64-apple-darwin`, and `aarch64-unknown-linux-gnu`.
 
-## 2. 仓库布局
+## 2. Repository Layout
 
 ```
-Kernel/                 Wolfram 包源码（Matheme.wl、Core.wl、TypstForm.wl 等）
+Kernel/                 Wolfram package sources (Matheme.wl, Core.wl, TypstForm.wl, etc.)
 crates/
-  matheme/              唯一的 cdylib；WSTP 入口与 WL action 分发
-  matheme-world/        Typst 世界、编译、字体/包缓存、查询、设置、诊断
-  matheme-wl/           Wolfram Expr 子集与 WSTP 解码器
-  matheme-box/          Wolfram Box → Typst 的原生渲染器
-  matheme-graphics/     Typst Frame → 原生 Wolfram Graphics
-  matheme-wstp/         WSTP 协议、链接管理与内核会话
-  matheme-cli/          开发用命令行工具
-bench/                  Criterion 基准与 Wolfram 端到端基准
-tests/                  Wolfram 后端 / TypstForm 测试脚本
-scripts/                构建、补全生成、盒表生成、打包脚本
-output/                 装配产物（被 gitignore）
-docs/                   本目录：使用/内部/设计/审计文档
+  matheme/              The only cdylib; WSTP entry point and WL action dispatch
+  matheme-world/        Typst world, compilation, font/package caches, queries, settings, diagnostics
+  matheme-wl/           Wolfram Expr subset and WSTP decoder
+  matheme-box/          Native renderer from Wolfram Box to Typst
+  matheme-graphics/     Typst Frame to native Wolfram Graphics
+  matheme-wstp/         WSTP protocol, link management, and kernel sessions
+  matheme-cli/          Command-line tool for development
+bench/                  Criterion benchmarks and Wolfram end-to-end benchmarks
+tests/                  Wolfram backend / TypstForm test scripts
+scripts/                Build, completion generation, box table generation, and packaging scripts
+output/                 Assembled artifacts (gitignored)
+docs/                   This directory: usage / internal / design / audit documentation
 ```
 
-## 3. 构建
+## 3. Build
 
 ```sh
-nu scripts/build.nu              # 按需刷新盒表、构建库、装配 output/Matheme、打包 .paclet
-nu scripts/build.nu --no-wolfram # 全程不启动 wolframscript：快照只警告、用预生成补全（CI）
-nu scripts/build.nu --skip-pack  # 只装配目录，不打 .paclet
-nu scripts/build.nu -j 4         # 限制 Cargo 并行度（内存紧张时）
+nu scripts/build.nu              # Refresh box tables as needed, build the library, assemble output/Matheme, and package the .paclet
+nu scripts/build.nu --no-wolfram # Never start wolframscript: snapshots only warn, use pregenerated completions (CI)
+nu scripts/build.nu --skip-pack  # Assemble the directory only, do not package the .paclet
+nu scripts/build.nu -j 4         # Limit Cargo parallelism (when memory is tight)
 ```
 
-`--no-wolfram` 同时关闭 SDK 探测中的 `wolframscript` 调用，因此本地使用时需要通过 `--sdk-dir` 或 `$env.WSTP_SDK_DIR` 指定 WSTP DeveloperKit。
+`--no-wolfram` also disables the `wolframscript` call during SDK detection, so when using it locally you must specify the WSTP DeveloperKit via `--sdk-dir` or `$env.WSTP_SDK_DIR`.
 
-产物：
+Artifacts:
 
-- `output/Matheme/` —— 可直接用 `PacletDirectoryLoad` 加载的目录
-- `output/Runge__Matheme-0.1.0.paclet` —— 可分发的 paclet 包
+- `output/Matheme/` — a directory that can be loaded directly with `PacletDirectoryLoad`
+- `output/Runge__Matheme-0.1.0.paclet` — a distributable paclet package
 
-### 生成文件
+### Generated Files
 
-| 文件 | 生成方式 | 纳入 git |
+| File | How it is generated | Tracked in git |
 | --- | --- | --- |
-| `Kernel/ArgumentTypes.wl` | `cargo run -p matheme --bin matheme-option-schema`，从 Rust 侧 `wl_args!` / `wl_actions!` 声明导出参数模式 | 否 |
-| `Kernel/TypstForm/NativeCapabilities.wl` | 同上，导出原生渲染器能力配置 | 否 |
-| `crates/matheme-box/src/tables.json` | `wolframscript -file scripts/generate-box-tables.wl`，从 `Kernel/TypstForm/{Characters,Boxes}.wl` 导出查找表，由 `build.nu` 在源哈希变化时按需调用 | **是**（版本化的快照） |
-| `AutoCompletionData/specialArgFunctions.tr` | `wolframscript -file scripts/generate-completions.wl`，直接写入装配后的 paclet | 否 |
-| `.github/pregenerated/specialArgFunctions.{tr,manifest.json}` | `nu scripts/precompile-completions.nu`，由本地预编译的补全表和源文件哈希清单组成 | **是** |
+| `Kernel/ArgumentTypes.wl` | `cargo run -p matheme --bin matheme-option-schema`, exporting argument patterns from the Rust-side `wl_args!` / `wl_actions!` declarations | No |
+| `Kernel/TypstForm/NativeCapabilities.wl` | Same as above, exporting the native renderer capability configuration | No |
+| `crates/matheme-box/src/tables.json` | `wolframscript -file scripts/generate-box-tables.wl`, exporting lookup tables from `Kernel/TypstForm/{Characters,Boxes}.wl`; invoked by `build.nu` on demand when source hashes change | **Yes** (a versioned snapshot) |
+| `AutoCompletionData/specialArgFunctions.tr` | `wolframscript -file scripts/generate-completions.wl`, written directly into the assembled paclet | No |
+| `.github/pregenerated/specialArgFunctions.{tr,manifest.json}` | `nu scripts/precompile-completions.nu`, consisting of locally precompiled completion tables and a manifest of source file hashes | **Yes** |
 
-`tables.json` 的源哈希与当前 WL 源文件不一致时，普通构建会在 Cargo 编译前自动重新生成该快照，确保 `include_str!` 读到的始终是最新表；达不到重新生成条件（`--no-wolfram` 或本地无 wolframscript）时只打印警告并继续，由 pre-push hook 负责把刷新后的快照提交到仓库。
+When the source hash recorded in `tables.json` does not match the current WL source files, a normal build automatically regenerates the snapshot before Cargo compilation, ensuring that `include_str!` always reads the latest tables. If the conditions for regeneration are not met (`--no-wolfram` or no local wolframscript), only a warning is printed and the build continues; the pre-push hook is responsible for committing the refreshed snapshot to the repository.
 
-CI 没有激活的 Wolfram kernel：用 `--no-wolfram` 全程跳过内核调用（包括 SDK 探测），消费 `.github/pregenerated/` 中已提交的补全表并核对清单里的源文件哈希。`.paclet` 本质就是 ZIP，所有构建统一用 `scripts/pack-paclet.py` 打包，不再调用 `CreatePacletArchive`。修改公开符号、选项或 Rust 参数 schema 后，需在**有 wolframscript 的本地环境**更新这些快照——pre-push hook 会自动生成并在有变化时提交，否则 CI 会因哈希不匹配而失败。
+CI has no active Wolfram kernel: `--no-wolfram` skips all kernel calls (including SDK detection), consumes the completion tables committed under `.github/pregenerated/`, and verifies the source file hashes in the manifest. A `.paclet` is essentially a ZIP; all builds use `scripts/pack-paclet.py` for packaging and no longer call `CreatePacletArchive`. After changing public symbols, options, or the Rust argument schema, you must update these snapshots **in a local environment with wolframscript** — the pre-push hook generates them automatically and commits any changes; otherwise CI fails due to a hash mismatch.
 
-## 4. 测试与校验
+## 4. Testing and Validation
 
 ```sh
 cargo test --workspace
 cargo clippy --workspace --all-targets --all-features
 cargo fmt --all
-cargo doc --no-deps            # 校验 rustdoc 是否干净
+cargo doc --no-deps            # Verify that rustdoc is clean
 
 wolframscript -file tests/backend/RenderTests.wl
 wolframscript -file tests/backend/TypstFormCompileTests.wl
 wolframscript -file tests/wolfram/TypstFormNativeParityTests.wl
 ```
 
-性能相关命令见 [`../bench/README.md`](../bench/README.md)。`cargo test -p matheme-bench` 运行复杂度/行为回归守卫，`cargo bench -p matheme-bench` 运行 Criterion 基准。
+See [`../bench/README.md`](../bench/README.md) for performance-related commands. `cargo test -p matheme-bench` runs the complexity/behavior regression guards, and `cargo bench -p matheme-bench` runs the Criterion benchmarks.
 
-### Git hook
+### Git Hooks
 
-仓库要求启用 `.githooks/`（同时提供 pre-commit 与 pre-push）：
+The repository requires enabling `.githooks/` (which provides both pre-commit and pre-push hooks):
 
 ```sh
 git config --local core.hooksPath .githooks
 ```
 
-- **pre-commit**：拒绝部分暂存的 Rust 文件，然后执行 `cargo fmt --all`（并重新暂存被格式化的 Rust 文件）与 `cargo clippy --workspace --all-targets --all-features`。提交前请确保工作树干净、clippy 通过。
-- **pre-push**：本地有 `wolframscript` 与 Nushell 时，推送前依次运行 `wolframscript -file scripts/generate-box-tables.wl` 和 `nu scripts/precompile-completions.nu`。若快照有变化，用 `git commit --only` 仅提交 `.github/pregenerated/` 与 `crates/matheme-box/src/tables.json`（新增提交，不改写历史，也不混入其他已暂存改动）。工具缺失或刷新失败时只警告并继续推送，CI 的哈希校验仍会报告真正的漂移。
+- **pre-commit**: Rejects partially staged Rust files, then runs `cargo fmt --all` (and re-stages formatted Rust files) and `cargo clippy --workspace --all-targets --all-features`. Before committing, make sure the working tree is clean and clippy passes.
+- **pre-push**: When `wolframscript` and Nushell are available locally, run `wolframscript -file scripts/generate-box-tables.wl` and `nu scripts/precompile-completions.nu` before pushing, in that order. If snapshots change, use `git commit --only` to commit only `.github/pregenerated/` and `crates/matheme-box/src/tables.json` (create a new commit without rewriting history or mixing in other staged changes). If the tools are missing or refresh fails, only warn and continue pushing; CI's hash check still reports the actual drift.
 
-## 5. 扩展公开 API
+## 5. Extending the Public API
 
-公开 Wolfram 函数定义在 `Kernel/Matheme.wl`，桥接逻辑在 `Kernel/Core.wl`。新增一个 action 需要两处同步：
+Public Wolfram functions are defined in `Kernel/Matheme.wl`, and the bridge logic is in `Kernel/Core.wl`. Adding a new action requires synchronized changes in two places:
 
-1. 在 `crates/matheme/src/lib.rs` 的 `wl_actions!` 中登记 action 名、参数结构体与 handler；
-2. 在 `Kernel/Core.wl` 的 `$displayNames` 中加入相同 key，供错误信息显示。
+1. Register the action name, argument struct, and handler in `wl_actions!` in `crates/matheme/src/lib.rs`;
+2. Add the same key to `$displayNames` in `Kernel/Core.wl` for error messages.
 
-参数解码器用 `wl_args!` 声明，参数模式由 schema 生成器导出到 `Kernel/ArgumentTypes.wl`；Wolfram 侧在加载库之前先做选项名、类型与格式冲突检查，Rust 侧做范围与导出约束校验。细节见 [内部说明](internal/README.md)。
+Argument decoders are declared with `wl_args!`, and argument patterns are exported by the schema generator to `Kernel/ArgumentTypes.wl`; on the Wolfram side, option names, types, and format conflicts are checked before the library is loaded, while the Rust side validates ranges and export constraints. See [internal documentation](internal/README.md) for details.
 
-## 6. 文档维护
+## 6. Documentation Maintenance
 
-- **Rust**：公开 API 文档写在源码 `//!` / `///` 注释中，用 `cargo doc --no-deps` 生成，不放在 `docs/`。
-- **Wolfram**：开发、使用、内部说明写在 `docs/` 下，目前是 Markdown；将来改为帮助笔记本。
+- **Rust**: Public API documentation lives in `//!` / `///` comments in the source, is generated with `cargo doc --no-deps`, and is not kept in `docs/`.
+- **Wolfram**: Development, usage, and internal documentation lives under `docs/`, currently as Markdown; it will be converted to help notebooks later.

@@ -1,65 +1,66 @@
 ---
-title: "内部说明总览"
+title: "Internal Documentation Overview"
 date: "2026-11-29"
 status: "current"
+lang: en
 ---
 
-# 内部说明总览
+# Internal Documentation Overview
 
-本文描述实现结构，面向维护者。公开行为以 [使用说明](../usages/index.md) 和源码 rustdoc 为准。
+This document describes the implementation structure for maintainers. For public behavior, refer to the [usage documentation](../usages/index.md) and the source rustdoc.
 
-## 1. 分层
+## 1. Layering
 
 ```
-┌──────────────────────────────────────────────────────────────┐
-│ Wolfram 用户代码                                             │
-│   MathemeCompile / TypstForm / SetMatheme / …                │
-├──────────────────────────────────────────────────────────────┤
-│ Kernel/  —— WL 包                                            │
-│   Matheme.wl（公开函数）Core.wl（桥接/错误/缓存生命周期）      │
-│   TypstForm.wl（表达式 → Typst 参考路径）Completions.wl       │
-├──────────────────────────────────────────────────────────────┤
-│ WSTP LibraryFunction —— 单个 LinkObject 函数 matheme_call    │
-├──────────────────────────────────────────────────────────────┤
-│ crates/matheme —— action 表、参数解码、统一结果信封           │
-├──────────────┬──────────────┬──────────────┬─────────────────┤
-│ matheme-world│ matheme-box  │matheme-graphics │ matheme-wl   │
-│ Typst World  │ Box → Typst  │ Frame → Graphics│ Expr 子集     │
-│ 字体/包/缓存  │ 原生渲染器    │ 几何/字形/LRU   │ 解码器        │
-├──────────────┴──────────────┴──────────────┴─────────────────┤
-│ matheme-wstp —— WSTP 链接封装、内核会话、安装探测              │
-└──────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────┐
+│ Wolfram user code                                                      │
+│   MathemeCompile / TypstForm / SetMatheme / …                           │
+├────────────────────────────────────────────────────────────────────────┤
+│ Kernel/ — WL package                                                   │
+│   Matheme.wl (public functions)  Core.wl (bridge/errors/cache lifetime) │
+│   TypstForm.wl (expr → Typst reference path)  Completions.wl            │
+├────────────────────────────────────────────────────────────────────────┤
+│ WSTP LibraryFunction — a single LinkObject function matheme_call        │
+├────────────────────────────────────────────────────────────────────────┤
+│ crates/matheme — action table, argument decoding, unified result envelope │
+├───────────────────────┬───────────────────┬───────────────────┬────────┤
+│ matheme-world         │ matheme-box       │ matheme-graphics  │ matheme-wl │
+│ Typst world           │ Box → Typst       │ Frame → Graphics  │ Expr subset │
+│ fonts/packages/caches │ native renderer   │ geometry/glyphs/LRU │ decoder │
+├───────────────────────┴───────────────────┴───────────────────┴────────┤
+│ matheme-wstp — WSTP link wrappers, kernel sessions, install detection    │
+└────────────────────────────────────────────────────────────────────────┘
 ```
 
-`matheme-wl` 刻意不依赖 Typst World 与 WSTP 传输，只提供对原始表达式的零拷贝包装；`matheme-world` 不认识 Wolfram Language，宿主字体路径由桥接层通过 `settings::set_host_font_paths` 注入。这条边界使得两端可以独立测试。
+`matheme-wl` deliberately does not depend on Typst World or the WSTP transport; it only provides zero-copy wrappers over raw expressions. `matheme-world` knows nothing about the Wolfram Language; host font paths are injected by the bridge layer through `settings::set_host_font_paths`. This boundary allows both ends to be tested independently.
 
-## 2. crate 职责
+## 2. Crate Responsibilities
 
-| crate | 职责 |
+| crate | Responsibility |
 | --- | --- |
-| `matheme` | 唯一的 cdylib。导出 `matheme_call`，`wl_actions!` 声明 action 名、参数结构体与 handler，`wl_args!` 声明解码器。 |
-| `matheme-world` | 进程级设置与缓存、字体扫描、包加载、Typst world 构造、编译/导出/求值、查询与诊断。 |
-| `matheme-wl` | Wolfram `Expr` 子集、`Normal`、`Entry`/`Rule`、`Symbol`、模板值与组合解码器。 |
-| `matheme-box` | Wolfram Box → Typst 的静态并行渲染器；无法执行的选项/盒子报 `Unsupported`，由 WL 参考渲染器接管。 |
-| `matheme-graphics` | Typst `PagedDocument` → 宿主无关矢量 IR，再编码为 `System\`Graphics`；含 winding、笔画包围盒与字形缓存。 |
-| `matheme-wstp` | WSTP 链接封装、持久 `KernelSession`、协议符号与 Wolfram 安装探测。供 `matheme` 与 `matheme-cli` 共用。 |
-| `matheme-cli` | 独立命令行前端，通过 WSTP 与 Wolfram Kernel 通信，用于开发调试。 |
+| `matheme` | The only cdylib. Exports `matheme_call`; `wl_actions!` declares action names, argument structs, and handlers, while `wl_args!` declares decoders. |
+| `matheme-world` | Process-wide settings and caches, font scanning, package loading, Typst world construction, compilation/export/evaluation, queries, and diagnostics. |
+| `matheme-wl` | Wolfram `Expr` subset, `Normal`, `Entry`/`Rule`, `Symbol`, template values, and combinator decoders. |
+| `matheme-box` | Static parallel renderer from Wolfram Box to Typst; unsupported options/boxes report `Unsupported` and are handed off to the WL reference renderer. |
+| `matheme-graphics` | Typst `PagedDocument` → host-independent vector IR, then encoded as ``System`Graphics``; includes winding, stroke bounding boxes, and a glyph cache. |
+| `matheme-wstp` | WSTP link wrappers, persistent `KernelSession`, protocol symbols, and Wolfram installation detection. Shared by `matheme` and `matheme-cli`. |
+| `matheme-cli` | Standalone command-line front end that communicates with the Wolfram kernel via WSTP, for development and debugging. |
 
-## 3. 一次编译调用
+## 3. A Compile Call
 
-1. Wolfram 侧 `Kernel/Matheme.wl` 收集选项，做选项名、类型与格式冲突检查，必要时套用 `TypstTemplate`；
-2. `Kernel/Core.wl` 把参数装配为 `<|"Action" -> "compile", "Arguments" -> …|>` 信封，惰性加载共享库并调用；
-3. `matheme::call::serve` 解析信封并注入宿主字体路径，执行 action；`"AllowDownloads"` 的逐次放行由 `matheme-world` 的编译入口处理；
-4. `matheme-world` 构造/复用 world，运行 Typst 编译、导出与 `Evaluate`，收集诊断；
-5. `matheme-graphics` 在 `"Graphics"` 格式下直接从 `Frame` 树生成矢量表达式；
-6. 结果以统一 Association 写回；`Kernel/Core.wl` 发出 warning 消息，把失败映射为 ErrorTools `Failure`。
+1. On the Wolfram side, `Kernel/Matheme.wl` collects options, checks option names, types, and format conflicts, and applies `TypstTemplate` when necessary;
+2. `Kernel/Core.wl` assembles the arguments into an `<|"Action" -> "compile", "Arguments" -> …|>` envelope, lazily loads the shared library, and calls it;
+3. `matheme::call::serve` parses the envelope, injects host font paths, and executes the action; per-call `"AllowDownloads"` permission is handled by `matheme-world`'s compile entry point;
+4. `matheme-world` constructs or reuses a world, runs Typst compilation, export, and `Evaluate`, and collects diagnostics;
+5. `matheme-graphics` generates a vector expression directly from the `Frame` tree for the `"Graphics"` format;
+6. The result is written back as a unified Association; `Kernel/Core.wl` emits warning messages and maps failures to ErrorTools `Failure`.
 
-细节见 [WL 层](wl-layer.md) 与 [WSTP 桥接协议](bridge.md)。
+See [WL layer](wl-layer.md) and [WSTP bridge protocol](bridge.md) for details.
 
-## 4. 不变量与边界
+## 4. Invariants and Boundaries
 
-- **单一入口**：Rust 侧只导出一个 LinkObject 函数，所有动作走同一条信封/结果管线。
-- **单一真相源**：action 名、参数结构、宿主字体需求在 `wl_actions!` 中声明；`Kernel/Core.wl` 的 `$displayNames` 必须有对应 key。参数模式经 schema 生成器导出到 `Kernel/ArgumentTypes.wl`。
-- **静态盒表一致性**：`matheme-box` 读取 `tables.json` 快照；构建脚本比对源哈希，不一致即失败。
-- **原生/回落分工**：`matheme-box` 执行不了的选项或盒子必须显式报 `Unsupported`，不能静默忽略；WL 参考渲染器保证语义等价。
-- **缓存失效**：字体设置变化推进 generation，使 `matheme-graphics` 的派生缓存自动失效。
+- **Single entry point**: The Rust side exports only one LinkObject function; all actions go through the same envelope/result pipeline.
+- **Single source of truth**: Action names, argument structures, and host font requirements are declared in `wl_actions!`; `$displayNames` in `Kernel/Core.wl` must have a corresponding key. Argument patterns are exported via the schema generator to `Kernel/ArgumentTypes.wl`.
+- **Static box table consistency**: `matheme-box` reads the `tables.json` snapshot; the build script compares source hashes and fails on a mismatch.
+- **Native/fallback division of labor**: Options or boxes that `matheme-box` cannot execute must explicitly report `Unsupported` rather than being silently ignored; the WL reference renderer guarantees semantic equivalence.
+- **Cache invalidation**: Changing font settings advances the generation, automatically invalidating `matheme-graphics`'s derived caches.

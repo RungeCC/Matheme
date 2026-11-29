@@ -1,74 +1,75 @@
 ---
-title: "WSTP 桥接协议"
+title: "WSTP Bridge Protocol"
 date: "2026-11-29"
 status: "current"
+lang: en
 ---
 
-# WSTP 桥接协议
+# WSTP Bridge Protocol
 
-## 1. 单一入口
+## 1. Single Entry Point
 
-共享库只导出一个 LinkObject 函数 `matheme_call`。WL 侧通过 `LibraryFunctionLoad[…, "matheme_call", LinkObject, LinkObject]` 加载，所有调用走同一个信封：
+The shared library exports only one LinkObject function, `matheme_call`. The WL side loads it via `LibraryFunctionLoad[…, "matheme_call", LinkObject, LinkObject]`, and all calls use the same envelope:
 
 ```wolfram
 <|"Action" -> "compile", "Arguments" -> <|"Source" -> "…", …|>|>
 ```
 
-`matheme::call::serve` 读取信封，解析为 `crate::Action`，注入宿主字体路径，执行 handler，写回统一结果 Association。逐次 `"AllowDownloads"` 开关不在 `serve` 中处理，而是在 `matheme-world` 的编译入口（`compile_document`）中放行。
+`matheme::call::serve` reads the envelope, parses it into `crate::Action`, injects host font paths, executes the handler, and writes back a unified result Association. The per-call `"AllowDownloads"` switch is not handled in `serve`; permission is granted in `matheme-world`'s compile entry point (`compile_document`).
 
-## 2. Action 表
+## 2. Action Table
 
-action 名、参数结构体与 handler 在 `crates/matheme/src/lib.rs` 的 `wl_actions!` 中集中声明——这是 action 名的唯一真相源。带 `[no_host_fonts]` 的 action 不注入宿主字体路径。
+Action names, argument structs, and handlers are declared centrally in `wl_actions!` in `crates/matheme/src/lib.rs` — this is the single source of truth for action names. Actions marked with `[no_host_fonts]` do not have host font paths injected.
 
-| Action | WL 函数 | 参数 |
+| Action | WL function | Arguments |
 | --- | --- | --- |
 | `compile` | `MathemeCompile` / `MathemeToGraphics` | `compile::CompileArgs` |
 | `boxesToTypst` | `BoxesToTypst` | `boxes::BoxesArgs` |
-| `version` | `MathemeVersion` | 无 |
-| `settings` | `SetMatheme[]` | 无 |
+| `version` | `MathemeVersion` | None |
+| `settings` | `SetMatheme[]` | None |
 | `setSettings` | `SetMatheme[rules…]` | `settings::SettingsPatchArgs` |
-| `resetSettings` | `ResetMatheme[]` | 无 |
+| `resetSettings` | `ResetMatheme[]` | None |
 | `warmup` | `MathemeWarmup` | `cache::WarmupArgs` |
-| `reloadFonts` | `MathemeReloadFonts` | 无 |
-| `reloadPackages` | `MathemeReloadPackages` | 无 |
+| `reloadFonts` | `MathemeReloadFonts` | None |
+| `reloadPackages` | `MathemeReloadPackages` | None |
 | `queryFonts` | `MathemeQueryFonts` | `query::FontQueryArgs` |
 | `queryPackages` | `MathemeQueryPackages` | `query::PackageQueryArgs` |
 | `clearCache` | `ClearMathemeCache` | `cache::ClearCacheArgs` |
-| `close` | `MathemeClose` | 无 |
+| `close` | `MathemeClose` | None |
 
-新增 action 时必须同步 `Kernel/Core.wl` 的 `$displayNames`，否则错误信息会退化为原始 action 名。参数解码器用 `wl_args!` 声明，参数模式由 `matheme-option-schema` 导出到 `Kernel/ArgumentTypes.wl`。
+When adding a new action, you must also update `$displayNames` in `Kernel/Core.wl`; otherwise error messages fall back to the raw action name. Argument decoders are declared with `wl_args!`, and argument patterns are exported by `matheme-option-schema` to `Kernel/ArgumentTypes.wl`.
 
-## 3. 结果与失败
+## 3. Results and Failures
 
-成功结果是不含内部 `"Status"` / `"DiagnosticReport"` 字段的 Association；失败通过 `"Status" != "Success"` 与 `"ErrorKind"` 传递。
+A successful result is an Association without the internal `"Status"` / `"DiagnosticReport"` fields; failures are conveyed through `"Status" != "Success"` and `"ErrorKind"`.
 
-`"ErrorKind"` 与 WL 失败标签的对应：
+Mapping of `"ErrorKind"` to WL failure tags:
 
-| `ErrorKind` | WL 标签 | 含义 |
+| `ErrorKind` | WL tag | Meaning |
 | --- | --- | --- |
-| `Call` | `MathemeCallError` | 用户参数、选项或组合无效 |
-| `Compile` | `MathemeCompileError` | Typst 编译、布局、导出或求值失败 |
-| `Library` | `MathemeLibraryError` | LibraryLink / WSTP 传输或信封协议不匹配 |
-| `Internal` | `MathemeInternalError` | 捕获到的 Rust panic 或不可恢复的内部不变量破坏 |
+| `Call` | `MathemeCallError` | Invalid user arguments, options, or combination |
+| `Compile` | `MathemeCompileError` | Typst compilation, layout, export, or evaluation failure |
+| `Library` | `MathemeLibraryError` | LibraryLink / WSTP transport or envelope protocol mismatch |
+| `Internal` | `MathemeInternalError` | A caught Rust panic or an unrecoverable internal invariant violation |
 
-`serve` 用 `catch_unwind` 捕获 panic 并映射为 `Internal`，避免把 Rust panic 直接抛给 Wolfram。WL 侧 `Kernel/Core.wl` 再把这些字段包装成 ErrorTools `Failure`，挂上 `Diagnostics` 与 `FormattedCell`。
+`serve` catches panics with `catch_unwind` and maps them to `Internal`, avoiding throwing a Rust panic directly into Wolfram. On the WL side, `Kernel/Core.wl` wraps these fields into an ErrorTools `Failure`, attaching `Diagnostics` and `FormattedCell`.
 
-## 4. 诊断
+## 4. Diagnostics
 
-诊断是独立于失败通道的附带数据。每项含 `"Severity"`、`"Source"`、`"Message"`、`"Location"`、`"Hints"`、`"Trace"`。
+Diagnostics are ancillary data on a channel independent of failures. Each item contains `"Severity"`, `"Source"`, `"Message"`, `"Location"`, `"Hints"`, and `"Trace"`.
 
-- `"Error"` 随失败对象返回；
-- `"Warning"` 除保留在 `Diagnostics` 外，还由 WL 侧以 `MathemeDiagnostic::warning` 消息发出；
-- `"Hint"` 只保留在 `Diagnostics` / `FormattedCell`，不产生消息。
+- `"Error"` is returned with the failure object;
+- `"Warning"` is kept in `Diagnostics` and also emitted by the WL side as a `MathemeDiagnostic::warning` message;
+- `"Hint"` is kept only in `Diagnostics` / `FormattedCell` and produces no message.
 
-`DiagnosticReport` 是给 Notebook 展示的多行文本；`Kernel/Core.wl` 把它归一化后包成 `Cell[…, "Code"]`。
+`DiagnosticReport` is multi-line text for display in a Notebook; `Kernel/Core.wl` normalizes it and wraps it in `Cell[…, "Code"]`.
 
-## 5. 共享状态
+## 5. Shared State
 
-- **宿主字体路径**：Wolfram 安装自带的字体目录由桥接层注入 `matheme-world`，不属于用户设置。
-- **下载开关**：`"AllowDownloads"` 逐次开启时通过 `enter_call_downloads` 在调用期间放行；用户级 `"Downloads"` 设置则是进程级默认。
-- **库生命周期**：`MathemeClose` 先调用 `close` action 清空缓存，再 `LibraryFunctionUnload`。下一次调用会重新加载，并重置原生 TypstForm 链接失败锁存。
+- **Host font paths**: Font directories shipped with the Wolfram installation are injected into `matheme-world` by the bridge layer and are not part of user settings.
+- **Download switch**: When `"AllowDownloads"` is enabled per call, `enter_call_downloads` grants permission for the duration of the call; the user-level `"Downloads"` setting is a process-wide default.
+- **Library lifecycle**: `MathemeClose` first calls the `close` action to clear caches, then `LibraryFunctionUnload`. The next call reloads the library and resets the native TypstForm link failure latch.
 
-## 6. WSTP 通用层
+## 6. Common WSTP Layer
 
-`crates/matheme-wstp` 提供 `WstpLink` 封装、`KernelSession`（持久内核会话）、协议符号与 Wolfram 安装探测。它同时供 `matheme` 与 `matheme-cli` 使用，使 `matheme-wl` 保持零 WSTP / 原生库依赖。
+`crates/matheme-wstp` provides the `WstpLink` wrapper, `KernelSession` (a persistent kernel session), protocol symbols, and Wolfram installation detection. It is shared by `matheme` and `matheme-cli`, keeping `matheme-wl` free of WSTP / native library dependencies.

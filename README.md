@@ -45,11 +45,12 @@ MathemeToGraphics[TypstForm[HoldForm[Integrate[Sin[x]/x, {x, 0, Infinity}]]]]
 
 ## Documentation
 
-- [文档总览](docs/README.md) — documentation index
-- [开发说明](docs/development.md) — build, test, release, repository layout
-- [使用说明](docs/usages/index.md) — public Wolfram API, options, settings, diagnostics
-- [内部说明](docs/internal/README.md) — architecture, WL layer, WSTP bridge
-- Rust API 文档写在源码的 rustdoc 注释中，用 `cargo doc --no-deps --open` 在本地生成
+- [Documentation index](docs/README.md) — entry point for the English documentation
+- [Development](docs/development.md) — build, test, release, repository layout
+- [Usage](docs/usages/index.md) — public Wolfram API, options, settings, diagnostics
+- [Internals](docs/internal/README.md) — architecture, WL layer, WSTP bridge
+- Rust API documentation lives in source rustdoc comments; generate it locally with `cargo doc --no-deps --open`.
+- Chinese documentation: [docs/zh_CN/README.md](docs/zh_CN/README.md)
 
 ## License
 

@@ -1,58 +1,59 @@
 ---
-title: "WL 包层"
+title: "WL Package Layer"
 date: "2026-11-29"
 status: "current"
+lang: en
 ---
 
-# WL 包层
+# WL Package Layer
 
-Wolfram 侧全部代码在 `Kernel/`。公开 context 是 `Runge`Matheme``，实现细节在 `Runge`Matheme`Private``，`TypstForm` 的参考实现在 `Runge`Matheme`Private`TypstForm``。
+All Wolfram-side code lives in `Kernel/`. The public context is ``Runge`Matheme```, implementation details live in ``Runge`Matheme`Private```, and the `TypstForm` reference implementation lives in ``Runge`Matheme`Private`TypstForm```.
 
-## 1. 文件分工
+## 1. File Responsibilities
 
-| 文件 | 内容 |
+| File | Contents |
 | --- | --- |
-| `Matheme.wl` | 包入口。声明公开符号与 `::usage`，定义编译、模板、设置/查询/缓存函数，最后加载 `TypstForm.wl` 与 `Completions.wl`。 |
-| `Core.wl` | WSTP 桥接、库生命周期、选项校验、失败构造、诊断格式化、`MathemeClose`。 |
-| `ArgumentTypes.wl` | 生成文件：每个 action 的参数模式，由 Rust schema 生成器导出。 |
-| `CompletionData.wl` | WL 专有的位置参数补全数据（唯一的 WL-only 例外）。 |
-| `Completions.wl` | 读取装配后 paclet 中的 `AutoCompletionData/specialArgFunctions.tr`，把同一批规则通过 `FEPrivate`AddSpecialArgCompletion` 重新注册，让已运行的 FrontEnd 立即生效；不复制任何补全数据。 |
-| `TypstForm.wl` | 表达式/盒子 → Typst 的 WL 参考渲染器与原生快路径封装。 |
-| `TypstForm/*.wl` | 字符表、盒表、配置、模板等参考渲染数据（盒表同时用于生成 Rust 快照）。 |
+| `Matheme.wl` | Package entry point. Declares public symbols and `::usage`, defines compilation, template, settings/query/cache functions, and finally loads `TypstForm.wl` and `Completions.wl`. |
+| `Core.wl` | WSTP bridge, library lifecycle, option validation, failure construction, diagnostic formatting, `MathemeClose`. |
+| `ArgumentTypes.wl` | Generated file: argument patterns for each action, exported by the Rust schema generator. |
+| `CompletionData.wl` | WL-specific positional argument completion data (the only WL-only exception). |
+| `Completions.wl` | Reads `AutoCompletionData/specialArgFunctions.tr` from the assembled paclet and re-registers the same rules via ``FEPrivate`AddSpecialArgCompletion`` so that they take effect immediately in an already running FrontEnd; does not copy any completion data. |
+| `TypstForm.wl` | WL reference renderer from expressions/boxes to Typst and a wrapper for the native fast path. |
+| `TypstForm/*.wl` | Reference rendering data such as character tables, box tables, configuration, and templates (the box table is also used to generate the Rust snapshot). |
 
-包被重新加载时，先调用 `MathemeClose` 关闭链接，再清除公开与私有符号后重定义，避免旧定义残留。公开函数设为 `Protected`、`ReadProtected`；四个错误标签符号与 `MathemeDiagnostic` 只设为 `Protected`。
+When the package is reloaded, `MathemeClose` is called first to close links, then public and private symbols are cleared and redefined to avoid leftover old definitions. Public functions are set to `Protected` and `ReadProtected`; the four failure tag symbols and `MathemeDiagnostic` are only set to `Protected`.
 
-## 2. 调用管线
+## 2. Call Pipeline
 
-`MathemeCompile` / `MathemeToGraphics` 的路径：
+The path of `MathemeCompile` / `MathemeToGraphics`:
 
-1. `compileChecked` 用 `checkOptionRules` 校验选项名，用 `OptionValue` 按 Wolfram 优先级合并默认值与 `SetOptions`；
-2. 归一化 `BasePath`（`Automatic` → `Directory[]`）、`CreationTimestamp`（`DateObject` → Unix 时间戳 + 偏移）与 `Features`（字符串 → 列表）；
-3. `checkArgumentTypes["compile", …]` 按 `ArgumentTypes.wl` 的模式检查每个参数；
-4. `validateOutputOptions` 检查格式级冲突：HTML 不支持分页、`MathemeToGraphics` 拒绝非矢量格式、PDF 分页要求 `"PDFTags" -> False`、PDF 专属选项不得用于其他格式；
-5. `compileSource` 把 `TypstForm[...]` 转成字符串；`applyTemplate` 套用模板（完全展开后必须是字符串）；
-6. `callUnchecked` 调用共享库，返回 Association 或抛出 ErrorTools `Failure`。
+1. `compileChecked` validates option names with `checkOptionRules` and merges default values with `SetOptions` according to Wolfram precedence using `OptionValue`;
+2. Normalizes `BasePath` (`Automatic` → `Directory[]`), `CreationTimestamp` (`DateObject` → Unix timestamp + offset), and `Features` (string → list);
+3. `checkArgumentTypes["compile", …]` checks each argument against the patterns in `ArgumentTypes.wl`;
+4. `validateOutputOptions` checks format-level conflicts: HTML does not support pagination, `MathemeToGraphics` rejects non-vector formats, PDF pagination requires `"PDFTags" -> False`, and PDF-specific options must not be used with other formats;
+5. `compileSource` converts `TypstForm[...]` to a string; `applyTemplate` applies the template (which must be a string after full expansion);
+6. `callUnchecked` calls the shared library and returns an Association or throws an ErrorTools `Failure`.
 
-`MathemeToGraphics` 额外经过 `toGraphics`：优先取 Rust 直接生成的 `"Graphics"`；否则从 `"SVG"` 或 `"PDF"` 导入，并用 `uncropGraphics` 归一化 `PlotRange` / `ImagePadding` / `ImageSize`，避免页框裁切。
+`MathemeToGraphics` additionally goes through `toGraphics`: it first takes the `"Graphics"` produced directly by Rust; otherwise it imports from `"SVG"` or `"PDF"` and uses `uncropGraphics` to normalize `PlotRange` / `ImagePadding` / `ImageSize` to avoid page-frame cropping.
 
-## 3. 桥接细节（`Core.wl`）
+## 3. Bridge Details (`Core.wl`)
 
-- **错误标签**：`MathemeLibraryError`、`MathemeCallError`、`MathemeCompileError`、`MathemeInternalError` 通过 `CreateErrorType` 注册一次；私有代码用 `Raise` 抛出，公开函数用 `Handle[_Failure]` 捕获并正常返回。
-- **库加载**：`FindLibrary["matheme"]` 失败时回退到 paclet 内 `LibraryResources/$SystemID/` 下的平台库名。`loadFunctions[]` 惰性调用 `LibraryFunctionLoad[$library, "matheme_call", LinkObject, LinkObject]`，成功后重置原生 TypstForm 链接失败锁存。
-- **统一调用**：`callUnchecked[name, args]` 发送信封；结果不是 Association 时卸载并清空 `$call`，抛 `MathemeLibraryError`。随后发出 warning 消息，把 `Status != "Success"` 的结果按 `ErrorKind` 映射为对应失败标签，并附上 `Diagnostics` 与 `FormattedCell`。
-- **格式化**：`formatDiagnosticCell` 把诊断报告包成 `Cell[…, "Code"]`；`normalizeDiagnosticBorders` 把 Unicode 制表符替换为 ASCII，规避 FrontEnd 窄数学字形导致的错位。
+- **Failure tags**: `MathemeLibraryError`, `MathemeCallError`, `MathemeCompileError`, and `MathemeInternalError` are registered once via `CreateErrorType`; private code throws them with `Raise`, and public functions catch them with `Handle[_Failure]` and return normally.
+- **Library loading**: If `FindLibrary["matheme"]` fails, it falls back to the platform library name under `LibraryResources/$SystemID/` inside the paclet. `loadFunctions[]` lazily calls `LibraryFunctionLoad[$library, "matheme_call", LinkObject, LinkObject]` and resets the native TypstForm link failure latch on success.
+- **Unified calls**: `callUnchecked[name, args]` sends the envelope; if the result is not an Association, it unloads the library, clears `$call`, and throws `MathemeLibraryError`. It then emits warning messages and maps results with `Status != "Success"` to the corresponding failure tags according to `ErrorKind`, attaching `Diagnostics` and `FormattedCell`.
+- **Formatting**: `formatDiagnosticCell` wraps the diagnostic report in `Cell[…, "Code"]`; `normalizeDiagnosticBorders` replaces Unicode box-drawing characters with ASCII to avoid misalignment caused by narrow math glyphs in the FrontEnd.
 
-详见 [WSTP 桥接协议](bridge.md)。
+See [WSTP bridge protocol](bridge.md) for details.
 
-## 4. TypstForm 的双路径
+## 4. The Two Paths of TypstForm
 
-`TypstForm` / `MathemeToTypst` / `BoxesToTypst` 先把表达式经 `MakeBoxes` 变成盒子，再走两条路径之一：
+`TypstForm` / `MathemeToTypst` / `BoxesToTypst` first convert expressions to boxes via `MakeBoxes`, then take one of two paths:
 
-- **原生路径**：配置补丁能完全由 `matheme-box` 执行时，通过 `boxesToTypst` action 直接渲染，速度快；
-- **WL 参考路径**：任何原生不支持的选项或盒子触发 `Unsupported`，回落到 `Kernel/TypstForm/Boxes.wl`，语义一致但较慢。
+- **Native path**: When the configuration patch can be fully executed by `matheme-box`, render directly via the `boxesToTypst` action; this is fast;
+- **WL reference path**: Any natively unsupported option or box triggers `Unsupported` and falls back to `Kernel/TypstForm/Boxes.wl`; semantics are identical but slower.
 
-`NativeDiagnostics -> True` 会让回落原因以诊断消息暴露。选项全表与原生/回落对照见 [TypstForm 参数指南](../usages/typstform.md)。
+`NativeDiagnostics -> True` exposes fallback reasons as diagnostic messages. For the full option table and the native/fallback comparison, see the [TypstForm parameter guide](../usages/typstform.md).
 
-## 5. 补全
+## 5. Completions
 
-`scripts/generate-completions.wl` 直接加载源码树中的 `Kernel/Matheme.wl`，枚举公开符号，从 `Options[f]` 或 `$argumentTypes` 读取选项名，生成 `AutoCompletionData/specialArgFunctions.tr` 直接写入装配后的 paclet；它不解析任何 Wolfram 源码来提取选项名。WL 专有的位置枚举目标写在 `Kernel/CompletionData.wl`。CI 无 kernel 时使用预生成表并核对源文件哈希。
+`scripts/generate-completions.wl` loads `Kernel/Matheme.wl` directly from the source tree, enumerates public symbols, reads option names from `Options[f]` or `$argumentTypes`, generates `AutoCompletionData/specialArgFunctions.tr`, and writes it directly into the assembled paclet; it does not parse any Wolfram source to extract option names. WL-specific positional enumeration targets are written in `Kernel/CompletionData.wl`. When CI has no kernel, it uses the pregenerated tables and verifies source file hashes.

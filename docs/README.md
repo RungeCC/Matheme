@@ -1,23 +1,28 @@
 ---
-title: "Matheme 文档总览"
+title: "Matheme Documentation Overview"
 date: "2026-11-29"
 status: "current"
+lang: en
 ---
 
-# Matheme 文档总览
+# Matheme Documentation Overview
 
-本目录收录 Wolfram Language 侧的文档。Rust 侧的公开 API 文档直接写在源码里，以 [rustdoc](https://doc.rust-lang.org/rustdoc/) 形式维护，不放在这里。
+> The Chinese version lives at [zh_CN/README.md](zh_CN/README.md).
+
+This directory contains the documentation for the Wolfram Language side. Public API documentation for the Rust side is written directly in the source and maintained as [rustdoc](https://doc.rust-lang.org/rustdoc/), so it is not kept here.
 
 ```sh
-cargo doc --no-deps --open   # 生成本地 Rust API 文档
+cargo doc --no-deps --open   # Generate local Rust API documentation
 ```
 
-> 这些 Markdown 文档是临时形态。后续会编写 Wolfram 帮助笔记本（help notebooks），届时以笔记本为准，本目录保留为源码侧的说明。
+> These Markdown documents are provisional. Wolfram help notebooks will be written later; when that happens, the notebooks will be authoritative, and this directory will remain as source-side documentation.
 
-## 入口
 
-| 分类 | 文档 | 内容 |
+
+## Entry Points
+
+| Category | Document | Contents |
 | --- | --- | --- |
-| 开发 | [development.md](development.md) | 环境准备、构建、测试、发布流程，仓库布局与生成文件 |
-| 使用 | [usages/index.md](usages/index.md) | 公开 Wolfram API 总览，按主题阅读的入口 |
-| 内部 | [internal/README.md](internal/README.md) | 架构、WL 包结构、WSTP 桥接协议与错误分类 |
+| Development | [development.md](development.md) | Environment setup, build, test, release workflow, repository layout, and generated files |
+| Usage | [usages/index.md](usages/index.md) | Overview of the public Wolfram API and the entry point for topic-based reading |
+| Internal | [internal/README.md](internal/README.md) | Architecture, WL package structure, WSTP bridge protocol, and error classification |
