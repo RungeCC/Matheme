@@ -240,10 +240,6 @@ nativeFallback[boxes_, stage_String, kind_String, field_String, reason_String] :
 ];
 
 convertBoxNative[boxes_] := Module[{patch, detail, res, stage, field, reason},
-  If[$typstNativeLinkFailed,
-    Return[nativeFallback[boxes, "State", "Unsupported", "nativeLinkFailed",
-      "the native link failed earlier; MathemeClose[] clears this state"]]
-  ];
   If[!nativeStateQ[],
     Return[nativeFallback[boxes, "State", "Unsupported", "nativeStateQ",
       "conversion state is not the default"]]
@@ -277,10 +273,6 @@ convertBoxNative[boxes_] := Module[{patch, detail, res, stage, field, reason},
   kind = Lookup[detail, "Kind", "Unsupported"];
   field = Lookup[detail, "Field", "Converter"];
   reason = Lookup[detail, "Reason", "native conversion failed"];
-  (* A Call-stage failure means the library or the transport, not this tree:
-     latch it so the remaining conversions of the session skip the attempt
-     instead of re-raising the same failure on every call. *)
-  If[stage === "Call", $typstNativeLinkFailed = True];
   nativeFallback[boxes, stage, kind, field, reason]
 ];
 

@@ -50,12 +50,6 @@ $typstMaxEvalDepth = 64;
    with the rejected stage/field/reason. Default output stays silent. *)
 $typstNativeDiagnostics = False;
 
-(* Latched when the native link itself fails (library missing, transport
-   error): later conversions skip the attempt instead of retrying
-   LibraryFunctionLoad on every call. Cleared by MathemeClose[] and whenever
-   the library loads successfully. *)
-$typstNativeLinkFailed = False;
-
 (* Single-entry memo mapping a configuration association to its native patch.
    Identical options rebuild an identical patch on every call, and the diff
    against the ~800-entry default character map alone costs about a millisecond
