@@ -91,7 +91,19 @@ parityCases = {
     "f(x, y)"},
   {"TypstTemplate-rest", TemplateBox[{"x", "y", "z"}, "MyTag"],
     {"TemplateRules" -> {"MyTag" -> TypstTemplate["row({1}; {rest})", "; "]}},
-    "row(x; y; z)"}
+    "row(x; y; z)"},
+  {"Integral-AdjacentScripts",
+    RowBox[{SubsuperscriptBox["\[Integral]", "0", "1"],
+      RowBox[{RowBox[{SuperscriptBox["x", "\[Alpha]"], " ",
+          SuperscriptBox[RowBox[{"(", RowBox[{"1", "-", "x"}], ")"}], "\[Beta]"]}],
+        RowBox[{FromCharacterCode[16^^f74c], "x"}]}]}],
+    {},
+    "integral_0^1 x^alpha (1 - x)^beta thin dif x"},
+  {"Prime-AfterSubscript",
+    RowBox[{SuperscriptBox[SubscriptBox["f", "y"],
+        FromCharacterCode[16^^2032]], "(", "x", ")"}],
+    {},
+    "(f_y)'(x)"}
 };
 
 RunTypstFormNativeParityTests[] := Module[{tests, report},

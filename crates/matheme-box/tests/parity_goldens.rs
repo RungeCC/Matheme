@@ -220,3 +220,50 @@ fn typst_template_rest_slot() {
     )]);
     assert_eq!(render(boxes, patch), "row(x; y; z)");
 }
+
+#[test]
+fn integral_adjacent_scripts_stay_separate() {
+    let integrand = row(vec![
+        normal("SuperscriptBox", vec![string("x"), string("α")]),
+        string(" "),
+        normal(
+            "SuperscriptBox",
+            vec![
+                row(vec![
+                    string("("),
+                    row(vec![string("1"), string("-"), string("x")]),
+                    string(")"),
+                ]),
+                string("β"),
+            ],
+        ),
+    ]);
+    let boxes = row(vec![
+        normal(
+            "SubsuperscriptBox",
+            vec![string("∫"), string("0"), string("1")],
+        ),
+        row(vec![integrand, row(vec![string("\u{f74c}"), string("x")])]),
+    ]);
+    assert_eq!(
+        render(boxes, Expr::association([])),
+        "integral_0^1 x^alpha (1 - x)^beta thin dif x"
+    );
+}
+
+#[test]
+fn prime_after_subscript_parenthesizes_base() {
+    let boxes = row(vec![
+        normal(
+            "SuperscriptBox",
+            vec![
+                normal("SubscriptBox", vec![string("f"), string("y")]),
+                string("′"),
+            ],
+        ),
+        string("("),
+        string("x"),
+        string(")"),
+    ]);
+    assert_eq!(render(boxes, Expr::association([])), "(f_y)'(x)");
+}

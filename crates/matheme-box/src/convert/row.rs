@@ -5,7 +5,7 @@ use super::consts::{
     UNARY_CONTEXT_TOKENS,
 };
 use super::text::{is_number_string, map_char};
-use super::{Converter, Ctx, arg, node_list};
+use super::{Converter, Ctx, arg, ends_with_bare_superscript, node_list};
 use crate::ast::Node;
 use crate::error::Unsupported;
 use crate::head::Head;
@@ -483,6 +483,10 @@ pub(super) fn join_tokens(tokens: &[String]) -> String {
         } else if tok_core == "," || tok_core == ";" || tok_core == "\\," || tok_core == "\\;" {
             out.push_str(tok_core);
             out.push(' ');
+        } else if tok_first == '(' && ends_with_bare_superscript(&out[..trim_len]) {
+            // A bare superscript must not absorb the following group: x^alpha (1-x).
+            out.push(' ');
+            out.push_str(tok_trim);
         } else if tables::no_trailing_space_after(acc_last)
             || (tok_first == '(' && acc_ends_with_space && tight_call_prefix(&out[..trim_len]))
         {

@@ -97,6 +97,18 @@ RunMathemeTypstFormTests[] := Module[{tests, results, passed, total, symKet, sym
       TestID -> "Calculus-InactivateIntegrate"
     ],
     VerificationTest[
+      MathemeToTypst[
+        HoldForm[Integrate[
+          Global`x^Global`\[Alpha] (1 - Global`x)^Global`\[Beta], {Global`x, 0, 1}]]],
+      "integral_0^1 x^alpha (1 - x)^beta thin dif x",
+      TestID -> "Regression-Integral-AdjacentScripts"
+    ],
+    VerificationTest[
+      MathemeToTypst[HoldForm[Subscript[Global`f, Global`y]'[Global`x]]],
+      "(f_y)'(x)",
+      TestID -> "Regression-PrimeAfterSubscript"
+    ],
+    VerificationTest[
       MathemeToTypst[HypergeometricPFQ[{Global`a, Global`b}, {Global`c}, Global`z]],
       "attach(F, bl: 2, br: 1)(a, b; c; z)",
       TestID -> "SpecialFn-HypergeometricPFQ-PreSubscript"

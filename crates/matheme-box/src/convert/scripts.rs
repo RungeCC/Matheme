@@ -5,7 +5,7 @@ use super::consts::{
     BIG_OPERATORS, LIM_LIKE_OPERATORS, OVER_ACCENTS, OVERBRACE_MARK, OVERPAREN_MARK,
     SCRIPT_STYLE_PREFIXES, UNDER_ACCENTS, UNDERBRACE_MARK, UNDERPAREN_MARK, accent,
 };
-use super::{Converter, Ctx, arg, node_list};
+use super::{Converter, Ctx, arg, ends_with_bare_script, node_list};
 use crate::ast::Node;
 use crate::error::Unsupported;
 use crate::head::Head;
@@ -20,11 +20,13 @@ impl Converter<'_> {
             && !text.is_empty()
             && text.chars().all(|c| c == '\'' || c == '\u{2032}')
         {
-            return Ok(format!(
-                "{}{}",
-                base_str.trim(),
-                "'".repeat(text.chars().count())
-            ));
+            let base = base_str.trim();
+            let base = if ends_with_bare_script(base) {
+                format!("({base})")
+            } else {
+                base.to_owned()
+            };
+            return Ok(format!("{base}{}", "'".repeat(text.chars().count())));
         }
         let sup = self.make_script(power, ctx)?;
         Ok(format!("{}^{}", base_str.trim(), sup))

@@ -267,7 +267,12 @@ joinTypstTokens[tokens_List] := Fold[
               (* No space right after opening delims *)
               MemberQ[$typstNoTrailingSpaceAfter, accLast],
                 accTrim <> tokTrim,
-              (* Function / operator / Greek symbol followed by (x) -> sin(x), Gamma(z) *)
+              (* A superscript must not absorb the following group: x^alpha (1-x).
+                 Subscripted function heads like Y_2(x) still bind tightly. *)
+              tokFirst === "(" &&
+                StringMatchQ[accTrim, RegularExpression[".*\\^[A-Za-z0-9]+$"]],
+                accTrim <> " " <> tokTrim,
+              (* Function / operator / Greek symbol followed by (x) -> sin(x), Gamma(z), op("erf")(x) *)
               tokFirst === "(" && StringEndsQ[acc, " "] && tightCallPrefixQ[accTrim],
                 accTrim <> tokTrim,
               (* Explicit space token or trailing/leading space on adjacent tokens *)
@@ -315,6 +320,11 @@ makeScript[in_] := Module[{keepParens, s},
   s = convertInsideDelim[in];
   makeScriptString[s, keepParens]
 ];
+
+(* A trailing bare script (f_y, x^2, ...) binds a following prime or group in
+   Typst, so the scripted base needs parentheses in those positions. *)
+scriptAtEndQ[s_String] :=
+  StringMatchQ[StringTrim[s], RegularExpression[".*[\\^_][A-Za-z0-9]+$"]];
 
 (* ------------------------------------------------------------------------ *)
 (* Context helpers                                                          *)
@@ -712,8 +722,11 @@ convertBoxCore[RowBox[elem_List]] := Module[
 
 (* Superscripts and Subscripts *)
 convertBoxCore[SuperscriptBox[base_, super_String, ___]] /;
-  StringLength[super] > 0 && Complement[Union[Characters[super]], {"'", "\:2032"}] === {} :=
-  StringTrim[convertBox[base]] <> StringRepeat["'", StringLength[super]];
+  StringLength[super] > 0 && Complement[Union[Characters[super]], {"'", "\:2032"}] === {} := Module[
+    {b = StringTrim[convertBox[base]]},
+    If[scriptAtEndQ[b], "(" <> b <> ")", b] <>
+      StringRepeat["'", StringLength[super]]
+  ];
 
 convertBoxCore[SuperscriptBox[base_, super_, ___]] :=
   StringTrim[convertBox[base]] <> "^" <> makeScript[super];
