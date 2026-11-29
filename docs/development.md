@@ -47,10 +47,13 @@ docs/                   本目录：使用/内部/设计/审计文档
 ## 3. 构建
 
 ```sh
-nu scripts/build.nu              # 构建库、生成文件、装配 output/Matheme、打包 .paclet
+nu scripts/build.nu              # 按需刷新盒表、构建库、装配 output/Matheme、打包 .paclet
+nu scripts/build.nu --no-wolfram # 全程不启动 wolframscript：快照只警告、用预生成补全（CI）
 nu scripts/build.nu --skip-pack  # 只装配目录，不打 .paclet
 nu scripts/build.nu -j 4         # 限制 Cargo 并行度（内存紧张时）
 ```
+
+`--no-wolfram` 同时关闭 SDK 探测中的 `wolframscript` 调用，因此本地使用时需要通过 `--sdk-dir` 或 `$env.WSTP_SDK_DIR` 指定 WSTP DeveloperKit。
 
 产物：
 
@@ -63,12 +66,13 @@ nu scripts/build.nu -j 4         # 限制 Cargo 并行度（内存紧张时）
 | --- | --- | --- |
 | `Kernel/ArgumentTypes.wl` | `cargo run -p matheme --bin matheme-option-schema`，从 Rust 侧 `wl_args!` / `wl_actions!` 声明导出参数模式 | 否 |
 | `Kernel/TypstForm/NativeCapabilities.wl` | 同上，导出原生渲染器能力配置 | 否 |
-| `crates/matheme-box/src/tables.json` | `wolframscript -file scripts/generate-box-tables.wl`，从 `Kernel/TypstForm/{Characters,Boxes}.wl` 导出查找表 | **是**（版本化的快照） |
+| `crates/matheme-box/src/tables.json` | `wolframscript -file scripts/generate-box-tables.wl`，从 `Kernel/TypstForm/{Characters,Boxes}.wl` 导出查找表，由 `build.nu` 在源哈希变化时按需调用 | **是**（版本化的快照） |
 | `AutoCompletionData/specialArgFunctions.tr` | `wolframscript -file scripts/generate-completions.wl`，直接写入装配后的 paclet | 否 |
+| `.github/pregenerated/specialArgFunctions.{tr,manifest.json}` | `nu scripts/precompile-completions.nu`，由本地预编译的补全表和源文件哈希清单组成 | **是** |
 
-构建脚本会校验 `tables.json` 中记录的源哈希，与当前 WL 源文件不一致时直接失败，避免两端渲染器静默分叉。修改 `Kernel/TypstForm/{Characters,Boxes}.wl` 后应重新运行 `generate-box-tables.wl` 并提交更新后的 `tables.json`，否则构建会失败。
+`tables.json` 的源哈希与当前 WL 源文件不一致时，普通构建会在 Cargo 编译前自动重新生成该快照，确保 `include_str!` 读到的始终是最新表；达不到重新生成条件（`--no-wolfram` 或本地无 wolframscript）时只打印警告并继续，由 pre-push hook 负责把刷新后的快照提交到仓库。
 
-CI 没有激活的 Wolfram kernel 时使用本地预生成、已提交到 `.github/pregenerated/` 的补全表，并通过 `scripts/build.nu --pregenerated <目录>` 消费；清单会核对源文件哈希。修改公开符号、选项或 Rust 参数 schema 后，需先在**有 wolframscript 的本地环境**运行 `nu scripts/precompile-completions.nu` 更新该表并提交，否则 CI 会因哈希不匹配而失败。
+CI 没有激活的 Wolfram kernel：用 `--no-wolfram` 全程跳过内核调用（包括 SDK 探测），消费 `.github/pregenerated/` 中已提交的补全表并核对清单里的源文件哈希。`.paclet` 本质就是 ZIP，所有构建统一用 `scripts/pack-paclet.py` 打包，不再调用 `CreatePacletArchive`。修改公开符号、选项或 Rust 参数 schema 后，需在**有 wolframscript 的本地环境**更新这些快照——pre-push hook 会自动生成并在有变化时提交，否则 CI 会因哈希不匹配而失败。
 
 ## 4. 测试与校验
 
@@ -87,13 +91,14 @@ wolframscript -file tests/wolfram/TypstFormNativeParityTests.wl
 
 ### Git hook
 
-仓库要求启用 pre-commit hook：
+仓库要求启用 `.githooks/`（同时提供 pre-commit 与 pre-push）：
 
 ```sh
 git config --local core.hooksPath .githooks
 ```
 
-hook 会拒绝部分暂存的 Rust 文件，随后执行 `cargo fmt --all`（并重新暂存被格式化的 Rust 文件）与 `cargo clippy --workspace --all-targets --all-features`。提交前请确保工作树干净、clippy 通过。
+- **pre-commit**：拒绝部分暂存的 Rust 文件，然后执行 `cargo fmt --all`（并重新暂存被格式化的 Rust 文件）与 `cargo clippy --workspace --all-targets --all-features`。提交前请确保工作树干净、clippy 通过。
+- **pre-push**：本地有 `wolframscript` 与 Nushell 时，推送前依次运行 `wolframscript -file scripts/generate-box-tables.wl` 和 `nu scripts/precompile-completions.nu`。若快照有变化，用 `git commit --only` 仅提交 `.github/pregenerated/` 与 `crates/matheme-box/src/tables.json`（新增提交，不改写历史，也不混入其他已暂存改动）。工具缺失或刷新失败时只警告并继续推送，CI 的哈希校验仍会报告真正的漂移。
 
 ## 5. 扩展公开 API
 

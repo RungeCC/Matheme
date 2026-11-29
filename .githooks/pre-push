@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Refresh kernel-generated assets before push when the local tools are available.
+# Never block a push: CI verifies the checked-in snapshots and reports drift.
+set -uo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root" || exit 0
+
+if ! command -v wolframscript >/dev/null 2>&1 || ! command -v nu >/dev/null 2>&1; then
+    printf 'pre-push: wolframscript/nu unavailable; skipping generated assets refresh\n' >&2
+    exit 0
+fi
+
+if ! wolframscript -file scripts/generate-box-tables.wl; then
+    printf 'pre-push: box table regeneration failed; continuing push\n' >&2
+    exit 0
+fi
+if ! nu scripts/precompile-completions.nu; then
+    printf 'pre-push: completions precompile failed; continuing push\n' >&2
+    exit 0
+fi
+
+generated=(.github/pregenerated crates/matheme-box/src/tables.json)
+if git status --porcelain -- "${generated[@]}" | grep -q .; then
+    # --only commits just these paths, leaving any other staged changes intact.
+    git add -- "${generated[@]}" &&
+        git commit --only -m "chore: refresh generated assets" -- "${generated[@]}" &&
+        printf 'pre-push: committed refreshed generated assets\n' ||
+        printf 'pre-push: could not commit refreshed assets; continuing push\n' >&2
+fi
+exit 0

@@ -33,12 +33,12 @@ def sdk-subdir [install_dir: path, system_id: string] {
     $install_dir | path join "SystemFiles" "Links" "WSTP" "DeveloperKit" $system_id "CompilerAdditions"
 }
 
-def discover-sdk-dir [system_id: string] {
+def discover-sdk-dir [system_id: string, no_wolfram: bool] {
     if ($env.WSTP_SDK_DIR? | default "" | is-not-empty) {
         return $env.WSTP_SDK_DIR
     }
 
-    if (which wolframscript | is-not-empty) {
+    if (not $no_wolfram) and (which wolframscript | is-not-empty) {
         let probe = (do { "" | ^wolframscript -code 'WriteString["stdout", $InstallationDirectory]; Exit[0]' } | complete)
         if $probe.exit_code == 0 {
             let install_dir = ($probe.stdout | str trim)
@@ -122,10 +122,15 @@ def copy-if-changed [src: path, dst: path] {
 
 def main [
     --sdk-dir: path # Override the WSTP DeveloperKit CompilerAdditions directory (falls back to $env.WSTP_SDK_DIR or auto-discovery)
+    --no-wolfram    # Never call wolframscript; require --sdk-dir or $env.WSTP_SDK_DIR
 ] {
     let system_id = (wolfram-system-id)
     let dest = ($ROOT | path join ".tmp" "wstp-compiler-additions")
-    let sdk = ($sdk_dir | default (discover-sdk-dir $system_id))
+    if $no_wolfram and ($sdk_dir == null) and ($env.WSTP_SDK_DIR? | default "" | is-empty) {
+        print --stderr "--no-wolfram needs --sdk-dir or WSTP_SDK_DIR to locate the WSTP DeveloperKit."
+        exit 1
+    }
+    let sdk = ($sdk_dir | default (discover-sdk-dir $system_id $no_wolfram))
 
     mkdir $dest
 

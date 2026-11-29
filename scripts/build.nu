@@ -1,8 +1,13 @@
 #!/usr/bin/env nu
 # Build the LibraryLink shared library, assemble the standalone paclet directory,
 # and package the distributable .paclet archive under output/.
+#
+# By default generated Wolfram inputs are refreshed locally. --no-wolfram makes
+# the build fully kernel-free: snapshots are verified instead of regenerated,
+# and the checked-in completion table is used. This is the CI path.
 
 const ROOT = (path self | path dirname | path dirname)
+const PREGENERATED = ($ROOT | path join ".github" "pregenerated")
 
 def platform-info [] {
     let os = $nu.os-info.name
@@ -78,7 +83,7 @@ def main [
     --skip-pack     # Assemble output/Matheme without packaging a .paclet
     --jobs (-j): int # Limit parallel Cargo build jobs (useful on memory-constrained systems)
     --target: string # Rust target triple to cross-compile (e.g. x86_64-apple-darwin); the library lands in target/<triple>/release
-    --pregenerated: path # Use checked-in completions from this directory instead of a Wolfram kernel
+    --no-wolfram    # Never call wolframscript; verify checked-in generated inputs instead
 ] {
     cd $ROOT
 
@@ -86,53 +91,42 @@ def main [
 
     let setup_script = ($ROOT | path join "scripts" "setup-wstp.nu")
     if ($sdk_dir != null) {
-        ^nu $setup_script --sdk-dir $sdk_dir
+        if $no_wolfram {
+            ^nu $setup_script --sdk-dir $sdk_dir --no-wolfram
+        } else {
+            ^nu $setup_script --sdk-dir $sdk_dir
+        }
+    } else if $no_wolfram {
+        ^nu $setup_script --no-wolfram
     } else {
         ^nu $setup_script
     }
 
-    # Cargo builds the library and runs the schema generator; it writes both
-    # ArgumentTypes.wl (actions/completions) and TypstForm/NativeCapabilities.wl
-    # (native config fields) from the Rust-side declarations. The schema
-    # generator is a host binary and never carries --target.
-    if ($target == null) {
-        if ($jobs != null) {
-            ^cargo build --release -p matheme -j $jobs
-            ^cargo run --quiet --release -p matheme --bin matheme-option-schema -j $jobs
+    # matheme-box embeds tables.json with include_str!, so refresh the snapshot
+    # BEFORE Cargo compiles. Kernel-free builds only warn about a stale snapshot.
+    let tables_file = ($ROOT | path join "crates" "matheme-box" "src" "tables.json")
+    let source_hash = ([
+        "Kernel/TypstForm/Characters.wl"
+        "Kernel/TypstForm/Boxes.wl"
+    ] | each {|rel| open --raw ($ROOT | path join $rel) | hash md5 } | str join ":")
+    let recorded_hash = (open $tables_file | get "$typstTableSourceHash" | default "")
+    if ($recorded_hash != $source_hash) {
+        if $no_wolfram or (which wolframscript | is-empty) {
+            print --stderr "warning: tables.json is stale; regenerate it locally with: wolframscript -file scripts/generate-box-tables.wl"
         } else {
-            ^cargo build --release -p matheme
-            ^cargo run --quiet --release -p matheme --bin matheme-option-schema
-        }
-    } else {
-        if ($jobs != null) {
-            ^cargo build --release -p matheme --target $target -j $jobs
-            ^cargo run --quiet --release -p matheme --bin matheme-option-schema -j $jobs
-        } else {
-            ^cargo build --release -p matheme --target $target
-            ^cargo run --quiet --release -p matheme --bin matheme-option-schema
+            print --stderr "tables.json is stale; regenerating with wolframscript..."
+            ^wolframscript -file ($ROOT | path join "scripts" "generate-box-tables.wl")
         }
     }
 
-    # The Rust renderer reads its lookup tables from a generated snapshot of
-    # Kernel/TypstForm/{Characters,Boxes}.wl. A stale snapshot would make the
-    # two engines diverge silently, so the generator's recorded source hash is
-    # compared against the current files. Regenerate with:
-    #   wolframscript -file scripts/generate-box-tables.wl
-    let tables_file = ($ROOT | path join "crates" "matheme-box" "src" "tables.json")
-    let recorded = (open $tables_file | get "$typstTableSourceHash" | default "")
-    if ($recorded == "") {
-        print --stderr "warning: tables.json carries no $typstTableSourceHash; run wolframscript -file scripts/generate-box-tables.wl"
-    } else {
-        let current = [
-            (open --raw ($ROOT | path join "Kernel" "TypstForm" "Characters.wl") | hash md5)
-            (open --raw ($ROOT | path join "Kernel" "TypstForm" "Boxes.wl") | hash md5)
-        ] | str join ":"
-        if ($recorded != $current) {
-            print --stderr "tables.json is stale: it mirrors older Kernel/TypstForm/Characters.wl or Boxes.wl."
-            print --stderr "Regenerate it with: wolframscript -file scripts/generate-box-tables.wl"
-            exit 1
-        }
-    }
+    # Cargo builds the library and runs the option-schema generator; it writes
+    # both ArgumentTypes.wl (actions/completions) and TypstForm/NativeCapabilities.wl
+    # (native config fields) from the Rust-side declarations. The schema
+    # generator is a host binary and never carries --target.
+    let target_flags = (if ($target == null) { [] } else { ["--target" $target] })
+    let job_flags = (if ($jobs == null) { [] } else { ["-j" $jobs] })
+    ^cargo build --release -p matheme ...$target_flags ...$job_flags
+    ^cargo run --quiet --release -p matheme --bin matheme-option-schema ...$job_flags
 
     let paclet_dir = ($ROOT | path join "output" "Matheme")
     let lib_dir = ($paclet_dir | path join "LibraryResources" $platform.system_id)
@@ -145,20 +139,14 @@ def main [
     # FrontEnd completions are written straight into the assembled paclet.
     # They come from the loaded package, the generated ArgumentTypes.wl, and
     # the WL-only positional data in CompletionData.wl.
-    if ($pregenerated == null) {
-        if (which wolframscript | is-empty) {
-            print --stderr "wolframscript is required to generate specialArgFunctions.tr."
-            exit 1
-        }
-        ^wolframscript -file ($ROOT | path join "scripts" "generate-completions.wl")
-    } else {
+    if $no_wolfram {
         # CI has no activated kernel: consume the table produced locally by
-        # `nu scripts/precompile-completions.nu`, after checking it still
-        # matches the sources it was derived from.
-        let manifest_file = ($pregenerated | path join "specialArgFunctions.manifest.json")
-        let table_file = ($pregenerated | path join "specialArgFunctions.tr")
+        # `nu scripts/precompile-completions.nu` (the pre-push hook keeps it
+        # fresh), after checking it still matches the sources it derives from.
+        let manifest_file = ($PREGENERATED | path join "specialArgFunctions.manifest.json")
+        let table_file = ($PREGENERATED | path join "specialArgFunctions.tr")
         if not ($manifest_file | path exists) or not ($table_file | path exists) {
-            print --stderr $"missing pregenerated completions under ($pregenerated)"
+            print --stderr $"missing pregenerated completions under ($PREGENERATED)"
             exit 1
         }
         let manifest = (open $manifest_file)
@@ -174,6 +162,12 @@ def main [
         let completions_dir = ($paclet_dir | path join "AutoCompletionData")
         mkdir $completions_dir
         cp $table_file ($completions_dir | path join "specialArgFunctions.tr")
+    } else {
+        if (which wolframscript | is-empty) {
+            print --stderr "wolframscript is required to generate specialArgFunctions.tr."
+            exit 1
+        }
+        ^wolframscript -file ($ROOT | path join "scripts" "generate-completions.wl")
     }
 
     cp ($ROOT | path join "PacletInfo.m") ($paclet_dir | path join "PacletInfo.m")
@@ -196,23 +190,15 @@ def main [
         rm --force $old
     }
 
+    # A .paclet is a ZIP rooted at Publisher__Name-Version/. One packer for
+    # every build; no kernel, though --no-wolfram also avoids the other calls.
     if (not $skip_pack) {
-        if ($pregenerated != null) {
-            # No kernel on this path: pack the directory with a plain zip.
-            let python = (if (which python3 | is-not-empty) { "python3" } else { "python" })
-            ^$python ($ROOT | path join "scripts" "pack-paclet.py") --src $paclet_dir --dst ($ROOT | path join "output")
-        } else if (which wolframscript | is-not-empty) {
-            let wl_code = '
-                src = FileNameJoin[{Directory[], "output", "Matheme"}];
-                dst = FileNameJoin[{Directory[], "output"}];
-                res = CreatePacletArchive[src, dst];
-                If[FailureQ[res] || res === $Failed, Exit[1]];
-                Print["Packed: ", res]
-            '
-            "" | ^wolframscript -code $wl_code
-        } else {
-            print --stderr "Warning: wolframscript not found; skipped .paclet packaging."
+        let python = (if (which python3 | is-not-empty) { "python3" } else if (which python | is-not-empty) { "python" } else { null })
+        if ($python == null) {
+            print --stderr "python is required to package the paclet."
+            exit 1
         }
+        ^$python ($ROOT | path join "scripts" "pack-paclet.py") --src $paclet_dir --dst ($ROOT | path join "output")
     }
 
     print $"Built paclet dir: output/Matheme \(($platform.system_id)\)"

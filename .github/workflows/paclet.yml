@@ -3,10 +3,10 @@
 # CI never starts a Wolfram kernel and needs no entitlement. The Wolfram Engine
 # is installed only as the source of the WSTP DeveloperKit that
 # `scripts/setup-wstp.nu` stages; linking that SDK does not require a license.
-# The one kernel-produced input — the FrontEnd completion table — is generated
-# locally and checked in under `.github/pregenerated/` (see
-# `scripts/precompile-completions.nu`). CI verifies its recorded source hashes
-# and then builds the shared library with Cargo and zips the paclet.
+# Kernel-produced inputs (the FrontEnd completion table and the box-table
+# snapshot) are refreshed by the pre-push hook and checked in. The
+# `--no-wolfram` build verifies the completion manifest, compiles with Cargo,
+# and packs the plain ZIP with scripts/pack-paclet.py.
 # Pushing a `v*` tag additionally publishes a GitHub Release with all platform
 # paclets.
 #
@@ -191,9 +191,9 @@ jobs:
         shell: bash
         run: |
           if [ -n "${{ matrix.rust-target }}" ]; then
-            nu scripts/build.nu --pregenerated .github/pregenerated --target ${{ matrix.rust-target }}
+            nu scripts/build.nu --no-wolfram --target ${{ matrix.rust-target }}
           else
-            nu scripts/build.nu --pregenerated .github/pregenerated
+            nu scripts/build.nu --no-wolfram
           fi
 
       # Packaging names every platform's archive identically

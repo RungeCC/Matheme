@@ -1,10 +1,10 @@
 #!/usr/bin/env nu
 # Regenerate the checked-in FrontEnd completion table that CI consumes.
 #
-# Run this locally (with an activated Wolfram kernel) before pushing changes to
-# Kernel/Matheme.wl, Kernel/CompletionData.wl, or the Rust option schema. CI
-# never starts a Wolfram kernel: it only verifies the recorded source hashes
-# and copies the table into the assembled paclet.
+# Needs an activated Wolfram kernel locally. The pre-push hook runs this
+# automatically and commits refreshed assets when they changed. CI never
+# starts a Wolfram kernel: it only verifies the recorded source hashes and
+# copies the table into the assembled paclet.
 
 const ROOT = (path self | path dirname | path dirname)
 const OUT = ($ROOT | path join ".github" "pregenerated")
