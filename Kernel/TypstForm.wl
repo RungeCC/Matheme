@@ -264,15 +264,19 @@ convertBoxNative[boxes_] := Module[{patch, detail, res, stage, field, reason},
       "boxesToTypst", <|"Boxes" -> boxes, "Config" -> patch|>],
     $Failed
   ]];
-  If[AssociationQ[res] && TrueQ[Lookup[res, "Supported", False]] &&
-      StringQ[Lookup[res, "Result", Null]],
-    Return[Lookup[res, "Result"]]
+  (* A non-association result is a call/transport failure, not a rejection by
+     the converter; supply its details once instead of branching per field. *)
+  detail = If[AssociationQ[res], res,
+    <|"Stage" -> "Call", "Kind" -> "Unsupported", "Field" -> "Call",
+      "Reason" -> "native call failed"|>];
+  If[TrueQ[Lookup[detail, "Supported", False]] &&
+      StringQ[Lookup[detail, "Result", Null]],
+    Return[Lookup[detail, "Result"]]
   ];
-  stage = If[AssociationQ[res], Lookup[res, "Stage", "Converter"], "Call"];
-  kind = If[AssociationQ[res], Lookup[res, "Kind", "Unsupported"], "Unsupported"];
-  field = If[AssociationQ[res], Lookup[res, "Field", "Converter"], "Call"];
-  reason = If[AssociationQ[res], Lookup[res, "Reason", "native conversion failed"],
-    "native call failed"];
+  stage = Lookup[detail, "Stage", "Converter"];
+  kind = Lookup[detail, "Kind", "Unsupported"];
+  field = Lookup[detail, "Field", "Converter"];
+  reason = Lookup[detail, "Reason", "native conversion failed"];
   (* A Call-stage failure means the library or the transport, not this tree:
      latch it so the remaining conversions of the session skip the attempt
      instead of re-raising the same failure on every call. *)
