@@ -84,8 +84,12 @@ cargo doc --no-deps            # 校验 rustdoc 是否干净
 
 wolframscript -file tests/backend/RenderTests.wl
 wolframscript -file tests/backend/TypstFormCompileTests.wl
+wolframscript -file tests/backend/VisualTests.wl
+wolframscript -file tests/wolfram/TypstFormTests.wl
 wolframscript -file tests/wolfram/TypstFormNativeParityTests.wl
 ```
+
+每个测试套件都会加载 `tests/bootstrap.wl`，由它从当前 checkout 加载 `Kernel/Matheme.wl`。无需预先加载外部 `init.m`，安装在别处的 Matheme 版本也不会遮蔽被测代码。后端套件仍需要 `output/Matheme/LibraryResources/$SystemID/` 下已构建的 DLL。`VisualTests.wl` 在栅格化时固定 `Background`、`NotebookTheme` 与 `LightDark`，使像素指标不受前端主题影响。
 
 性能相关命令见 [`../bench/README.md`](../bench/README.md)。`cargo test -p matheme-bench` 运行复杂度/行为回归守卫，`cargo bench -p matheme-bench` 运行 Criterion 基准。
 

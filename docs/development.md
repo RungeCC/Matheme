@@ -85,8 +85,12 @@ cargo doc --no-deps            # Verify that rustdoc is clean
 
 wolframscript -file tests/backend/RenderTests.wl
 wolframscript -file tests/backend/TypstFormCompileTests.wl
+wolframscript -file tests/backend/VisualTests.wl
+wolframscript -file tests/wolfram/TypstFormTests.wl
 wolframscript -file tests/wolfram/TypstFormNativeParityTests.wl
 ```
+
+Each suite loads `tests/bootstrap.wl`, which loads `Kernel/Matheme.wl` from this checkout. No external `init.m` needs to be loaded first, and a Matheme build installed elsewhere cannot shadow the code under test. Backend suites still need the built DLL under `output/Matheme/LibraryResources/$SystemID/`. `VisualTests.wl` pins `Background`, `NotebookTheme`, and `LightDark` during rasterization so pixel metrics do not depend on the frontend theme.
 
 See [`../bench/README.md`](../bench/README.md) for performance-related commands. `cargo test -p matheme-bench` runs the complexity/behavior regression guards, and `cargo bench -p matheme-bench` runs the Criterion benchmarks.
 

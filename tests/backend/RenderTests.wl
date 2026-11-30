@@ -4,6 +4,8 @@
    built matheme.dll.  Wolfram-only conversion tests live in
    ../wolfram/TypstFormTests.wl; visual equivalence in ./VisualTests.wl. *)
 
+Get[FileNameJoin[{DirectoryName[DirectoryName[$InputFileName]], "bootstrap.wl"}]];
+
 BeginPackage["Runge`Matheme`Tests`", {"Runge`Matheme`"}];
 
 RunMathemeRenderTests::usage = "RunMathemeRenderTests[] executes the end-to-end Matheme rendering and sizing consistency test suite.";

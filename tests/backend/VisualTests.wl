@@ -6,6 +6,7 @@
    shapes, and "PDFImage" via Typst PDF rasterization for features where Wolfram's SVG importer
    itself is broken, such as clip paths and non-zero winding fills). *)
 
+Get[FileNameJoin[{DirectoryName[DirectoryName[$InputFileName]], "bootstrap.wl"}]];
 
 BeginPackage["Runge`Matheme`VisualTests`", {"Runge`Matheme`"}];
 

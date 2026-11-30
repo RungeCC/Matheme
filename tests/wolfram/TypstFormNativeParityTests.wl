@@ -8,7 +8,7 @@
      wolframscript -code 'Get["tests/wolfram/TypstFormNativeParityTests.wl"];
        Print[Runge`Matheme`TypstFormNativeParityTests`RunTypstFormNativeParityTests[]]' *)
 
-Get[FileNameJoin[{DirectoryName[DirectoryName[DirectoryName[$InputFileName]]], "Kernel", "Matheme.wl"}]];
+Get[FileNameJoin[{DirectoryName[DirectoryName[$InputFileName]], "bootstrap.wl"}]];
 
 BeginPackage["Runge`Matheme`TypstFormNativeParityTests`", {"Runge`Matheme`"}];
 

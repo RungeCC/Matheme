@@ -1,8 +1,10 @@
 (* ::Package:: *)
 (* Correctness and customization suite for the Wolfram-only conversion layer:
    MathemeToTypst / BoxesToTypst / TypstForm.  No matheme.dll or WSTP call is
-   made here -- loading Get["Runge`Matheme`"] is enough.  Tests that compile Typst
-   or render Graphics live in ../backend/TypstFormCompileTests.wl. *)
+   made here -- bootstrap.wl loads the checkout's kernel sources.  Tests that
+   compile Typst or render Graphics live in ../backend/TypstFormCompileTests.wl. *)
+
+Get[FileNameJoin[{DirectoryName[DirectoryName[$InputFileName]], "bootstrap.wl"}]];
 
 BeginPackage["Runge`Matheme`TypstFormTests`", {"Runge`Matheme`"}];
 

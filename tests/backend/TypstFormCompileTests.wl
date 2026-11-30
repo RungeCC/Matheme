@@ -4,6 +4,8 @@
    built matheme.dll and a working WSTP link.  Pure string-conversion tests
    live in ../wolfram/TypstFormTests.wl. *)
 
+Get[FileNameJoin[{DirectoryName[DirectoryName[$InputFileName]], "bootstrap.wl"}]];
+
 BeginPackage["Runge`Matheme`TypstFormCompileTests`", {"Runge`Matheme`"}];
 
 RunMathemeTypstFormCompileTests::usage = "RunMathemeTypstFormCompileTests[] verifies that TypstForm output compiles to Graphics without PUA leakage.";
