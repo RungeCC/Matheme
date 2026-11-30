@@ -49,7 +49,7 @@ pdf["Pages"]     (* 导出页数 *)
 pdf["TotalPages"]
 ```
 
-`MathemeToGraphics` 优先使用 Typst `Frame` 树直接生成的矢量 `Graphics`；也可由 `"SVG"` 或 `"PDF"` 导入，但 `"HTML"` 等非矢量格式会被拒绝。导入路径会做 `PlotRange` / `ImageSize` 归一化，以避免页框裁掉字形下伸部或斜体超界。
+`MathemeToGraphics` 优先使用 Typst `Frame` 树直接生成的矢量 `Graphics`；也可由 `"SVG"` 或 `"PDF"` 导入，但 `"HTML"` 等非矢量格式会被拒绝。SVG 单位与诊断边框由后端归一化；WL 导入路径仍会归一化 `PlotRange` / `ImageSize`，避免页框裁掉字形下伸部或斜体超界。
 
 ## 3. 模板
 
@@ -72,7 +72,7 @@ MathemeCompile["E = mc^2", "TypstTemplate" -> None]   (* 不做模板包装 *)
 
 ## 4. 错误与诊断
 
-失败返回 ErrorTools `Failure` 对象，不中断求值：
+失败返回 ErrorTools `Failure` 对象，不中断求值。所有失败都由 `Kernel/Errors.wl` 中的模板构造；参数形状不合法时还有兜底 downvalue，调用不会保持未求值：
 
 ```wolfram
 res = MathemeCompile["#let x ="];

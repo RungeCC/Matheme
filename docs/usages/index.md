@@ -46,7 +46,7 @@ MathemeToGraphics[TypstForm[HoldForm[Integrate[Sin[x]/x, {x, 0, Infinity}]]]]
 ## Conventions
 
 - String inputs are passed to Typst as-is; `TypstForm` inputs are first converted to a Typst math fragment and then templated.
-- All public functions return an ErrorTools `Failure` object on error instead of `Abort`. Check with `FailureQ`.
+- All public functions return an ErrorTools `Failure` object on error instead of `Abort`. Check with `FailureQ`; unsupported argument shapes return a `MathemeCallError` rather than an unevaluated call.
 - Failure objects carry `Diagnostics` (structured diagnostics) and `FormattedCell` (a Notebook-ready report).
 - Non-fatal warnings are also emitted as `MathemeDiagnostic::warning` messages; hints remain only in the diagnostic data.
 - The shared library is loaded lazily on first use; call `MathemeClose[]` before rebuilding the DLL.

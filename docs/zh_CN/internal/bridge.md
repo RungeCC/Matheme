@@ -51,7 +51,7 @@ action 名、参数结构体与 handler 在 `crates/matheme/src/lib.rs` 的 `wl_
 | `Library` | `MathemeLibraryError` | LibraryLink / WSTP 传输或信封协议不匹配 |
 | `Internal` | `MathemeInternalError` | 捕获到的 Rust panic 或不可恢复的内部不变量破坏 |
 
-`serve` 用 `catch_unwind` 捕获 panic 并映射为 `Internal`，避免把 Rust panic 直接抛给 Wolfram。WL 侧 `Kernel/Core.wl` 再把这些字段包装成 ErrorTools `Failure`，挂上 `Diagnostics` 与 `FormattedCell`。
+`serve` 用 `catch_unwind` 捕获 panic 并映射为 `Internal`，避免把 Rust panic 直接抛给 Wolfram。WL 侧 `Kernel/Core.wl` 用 `Kernel/Errors.wl` 的模板把这些字段包装成 ErrorTools `Failure`，挂上 `Diagnostics` 与 `FormattedCell`。
 
 ## 4. 诊断
 
@@ -61,7 +61,7 @@ action 名、参数结构体与 handler 在 `crates/matheme/src/lib.rs` 的 `wl_
 - `"Warning"` 除保留在 `Diagnostics` 外，还由 WL 侧以 `MathemeDiagnostic::warning` 消息发出；
 - `"Hint"` 只保留在 `Diagnostics` / `FormattedCell`，不产生消息。
 
-`DiagnosticReport` 是给 Notebook 展示的多行文本；`Kernel/Core.wl` 把它归一化后包成 `Cell[…, "Code"]`。
+`DiagnosticReport` 是给 Notebook 展示的多行文本。`matheme-world::diagnostics` 在传输前把代码片段边框转成 ASCII（FrontEnd 会错位 Unicode 制表符），`Kernel/Core.wl` 只负责把它包成 `Cell[…, "Code"]`。
 
 ## 5. 共享状态
 

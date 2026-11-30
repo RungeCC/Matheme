@@ -17,8 +17,8 @@ This document describes the implementation structure for maintainers. For public
 │   MathemeCompile / TypstForm / SetMatheme / …                           │
 ├────────────────────────────────────────────────────────────────────────┤
 │ Kernel/ — WL package                                                   │
-│   Matheme.wl (public functions)  Core.wl (bridge/errors/cache lifetime) │
-│   TypstForm.wl (expr → Typst reference path)  Completions.wl            │
+│   Matheme.wl (entry)  Errors.wl (templates/warnings)  Core.wl (bridge)   │
+│   Compile.wl (compile + graphics)  TypstForm.wl  Completions.wl          │
 ├────────────────────────────────────────────────────────────────────────┤
 │ WSTP LibraryFunction — a single LinkObject function matheme_call        │
 ├────────────────────────────────────────────────────────────────────────┤
@@ -48,12 +48,12 @@ This document describes the implementation structure for maintainers. For public
 
 ## 3. A Compile Call
 
-1. On the Wolfram side, `Kernel/Matheme.wl` collects options, checks option names, types, and format conflicts, and applies `TypstTemplate` when necessary;
+1. On the Wolfram side, `Kernel/Compile.wl` collects options, checks option names, types, and format conflicts, and applies `TypstTemplate` when necessary;
 2. `Kernel/Core.wl` assembles the arguments into an `<|"Action" -> "compile", "Arguments" -> …|>` envelope, lazily loads the shared library, and calls it;
 3. `matheme::call::serve` parses the envelope, injects host font paths, and executes the action; per-call `"AllowDownloads"` permission is handled by `matheme-world`'s compile entry point;
 4. `matheme-world` constructs or reuses a world, runs Typst compilation, export, and `Evaluate`, and collects diagnostics;
 5. `matheme-graphics` generates a vector expression directly from the `Frame` tree for the `"Graphics"` format;
-6. The result is written back as a unified Association; `Kernel/Core.wl` emits warning messages and maps failures to ErrorTools `Failure`.
+6. The result is written back as a unified Association; `Kernel/Core.wl` emits warning messages and maps failures to ErrorTools `Failure` built from `Kernel/Errors.wl` templates.
 
 See [WL layer](wl-layer.md) and [WSTP bridge protocol](bridge.md) for details.
 

@@ -29,7 +29,7 @@ MacOSX and Linux ARM64 are also supported; `scripts/build.nu --target <triple>` 
 ## 2. Repository Layout
 
 ```
-Kernel/                 Wolfram package sources (Matheme.wl, Core.wl, TypstForm.wl, etc.)
+Kernel/                 Wolfram package sources (Matheme.wl, Errors.wl, Core.wl, Compile.wl, TypstForm.wl, etc.)
 crates/
   matheme/              The only cdylib; WSTP entry point and WL action dispatch
   matheme-world/        Typst world, compilation, font/package caches, queries, settings, diagnostics

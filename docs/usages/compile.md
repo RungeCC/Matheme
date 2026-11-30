@@ -50,7 +50,7 @@ pdf["Pages"]     (* exported page count *)
 pdf["TotalPages"]
 ```
 
-`MathemeToGraphics` prefers vector `Graphics` generated directly from the Typst `Frame` tree; it can also import from `"SVG"` or `"PDF"`, but non-vector formats such as `"HTML"` are rejected. The import path normalizes `PlotRange` / `ImageSize` so that the page box does not clip glyph descenders or italic overhang.
+`MathemeToGraphics` prefers vector `Graphics` generated directly from the Typst `Frame` tree; it can also import from `"SVG"` or `"PDF"`, but non-vector formats such as `"HTML"` are rejected. SVG units and diagnostic borders are normalized by the backend; the WL import path still normalizes `PlotRange` / `ImageSize` so that the page box does not clip glyph descenders or italic overhang.
 
 ## 3. Templates
 
@@ -73,7 +73,7 @@ The template must be `None`, a string with a built-in name, `StringTemplate`, `T
 
 ## 4. Errors and diagnostics
 
-On failure, an ErrorTools `Failure` object is returned without interrupting evaluation:
+On failure, an ErrorTools `Failure` object is returned without interrupting evaluation. All failures are built from templates in `Kernel/Errors.wl`; invalid argument shapes also have a catch-all downvalue, so a call never stays unevaluated:
 
 ```wolfram
 res = MathemeCompile["#let x ="];

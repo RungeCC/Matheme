@@ -12,8 +12,10 @@ Wolfram 侧全部代码在 `Kernel/`。公开 context 是 `` Runge`Matheme ``，
 
 | 文件 | 内容 |
 | --- | --- |
-| `Matheme.wl` | 包入口。声明公开符号与 `::usage`，定义编译、模板、设置/查询/缓存函数，最后加载 `TypstForm.wl` 与 `Completions.wl`。 |
-| `Core.wl` | WSTP 桥接、库生命周期、选项校验、失败构造、诊断格式化、`MathemeClose`。 |
+| `Matheme.wl` | 包入口。声明公开符号与 `::usage`，加载下列子系统，定义设置/查询/缓存函数，最后加载 `TypstForm.wl` 与 `Completions.wl`。 |
+| `Errors.wl` | 失败标签、FailureTemplate 风格的构造器、`Raise`/`Handle` 辅助函数，以及唯一的 warning 通道（`MathemeDiagnostic::warning`）。 |
+| `Core.wl` | WSTP 桥接、库生命周期、选项校验、后端 Failure 映射、诊断单元格格式化、`MathemeClose`。 |
+| `Compile.wl` | Typst 模板、编译选项、校验，以及 `MathemeCompile` / `MathemeToGraphics` 入口、兜底 Failure 路线与矢量结果处理。 |
 | `ArgumentTypes.wl` | 生成文件：每个 action 的参数模式，由 Rust schema 生成器导出。 |
 | `CompletionData.wl` | WL 专有的位置参数补全数据（唯一的 WL-only 例外）。 |
 | `Completions.wl` | 读取装配后 paclet 中的 `AutoCompletionData/specialArgFunctions.tr`，把同一批规则通过 `` FEPrivate`AddSpecialArgCompletion `` 重新注册，让已运行的 FrontEnd 立即生效；不复制任何补全数据。 |
@@ -26,25 +28,31 @@ Wolfram 侧全部代码在 `Kernel/`。公开 context 是 `` Runge`Matheme ``，
 
 `MathemeCompile` / `MathemeToGraphics` 的路径：
 
-1. `compileChecked` 用 `checkOptionRules` 校验选项名，用 `OptionValue` 按 Wolfram 优先级合并默认值与 `SetOptions`；
+1. `Compile.wl` 中的 `compileChecked` 用 `checkOptionRules` 校验选项名，用 `OptionValue` 按 Wolfram 优先级合并默认值与 `SetOptions`；
 2. 归一化 `BasePath`（`Automatic` → `Directory[]`）、`CreationTimestamp`（`DateObject` → Unix 时间戳 + 偏移）与 `Features`（字符串 → 列表）；
 3. `checkArgumentTypes["compile", …]` 按 `ArgumentTypes.wl` 的模式检查每个参数；
 4. `validateOutputOptions` 检查格式级冲突：HTML 不支持分页、`MathemeToGraphics` 拒绝非矢量格式、PDF 分页要求 `"PDFTags" -> False`、PDF 专属选项不得用于其他格式；
 5. `compileSource` 把 `TypstForm[...]` 转成字符串；`applyTemplate` 套用模板（完全展开后必须是字符串）；
 6. `callUnchecked` 调用共享库，返回 Association 或抛出 ErrorTools `Failure`。
 
-`MathemeToGraphics` 额外经过 `toGraphics`：优先取 Rust 直接生成的 `"Graphics"`；否则从 `"SVG"` 或 `"PDF"` 导入，并用 `uncropGraphics` 归一化 `PlotRange` / `ImagePadding` / `ImageSize`，避免页框裁切。
+两个公开入口都有最后的 `___` 兜底 downvalue：参数形状不合法时返回 `MathemeCallError`，调用不会保持未求值。`Compile.wl` 的 `toGraphics` 优先使用 Rust 生成的原生矢量帧，否则导入 `"SVG"` / `"PDF"` 结果；SVG 单位与后端矢量边界由 Rust 提供，导入页的 `PlotRange` / `ImageSize` 在 WL 侧归一化。
 
-## 3. 桥接细节（`Core.wl`）
+## 3. 错误处理（`Errors.wl`）
 
-- **错误标签**：`MathemeLibraryError`、`MathemeCallError`、`MathemeCompileError`、`MathemeInternalError` 通过 `CreateErrorType` 注册一次；私有代码用 `Raise` 抛出，公开函数用 `Handle[_Failure]` 捕获并正常返回。
-- **库加载**：`FindLibrary["matheme"]` 失败时回退到 paclet 内 `LibraryResources/$SystemID/` 下的平台库名。`loadFunctions[]` 惰性调用 `LibraryFunctionLoad[$library, "matheme_call", LinkObject, LinkObject]`，成功后重置原生 TypstForm 链接失败锁存。
+WL 层采用与 Morphe 的 `Error.wl` 相同的 ErrorTools 模型：私有代码抛出 `Failure`，公开入口用 `Handle[_Failure]` 捕获。所有失败都由 `makeFailureTemplate` 构造，标签、消息参数与元数据集中声明；`releaseFailure` 生成值，`raiseFailure` 抛出，`wrapRaisedWith` 附加上下文。当前安装的 ErrorTools V1 没有 `FailureTemplate` API，因此这层薄封装基于 `CreateFailure` / `Raise` / `Handle` 在本地实现。
+
+三种结果通道严格区分：非法输入变成 `Failure`；后端 warning 经 `issueWarning` 发为 `MathemeDiagnostic::warning` 消息；hint 只保留在 `Diagnostics` / `FormattedCell`。`Quiet` 仅用于预期的环境缺失（库不存在、清理时的卸载、可能不存在的 FrontEnd API），且已知消息名时只压制那一条。
+
+## 4. 桥接细节（`Core.wl`）
+
+- **错误标签**：`MathemeLibraryError`、`MathemeCallError`、`MathemeCompileError`、`MathemeInternalError` 在 `Errors.wl` 中通过 `CreateErrorType` 注册；所有 `Failure` 由 `Errors.wl` 的模板构造，公开函数用 `Handle[_Failure]` 捕获并正常返回。
+- **库加载**：先尝试 `FindLibrary["matheme"]`，再尝试 `Kernel/` 同级的 `LibraryResources/$SystemID/`（已安装 paclet），最后尝试源码树中相对路径 `output/Matheme/LibraryResources/$SystemID/`。仓库根目录不再需要 `LibraryResources` 目录。`loadFunctions[]` 惰性调用 `LibraryFunctionLoad[$library, "matheme_call", LinkObject, LinkObject]`，成功后重置原生 TypstForm 链接失败锁存。
 - **统一调用**：`callUnchecked[name, args]` 发送信封；结果不是 Association 时卸载并清空 `$call`，抛 `MathemeLibraryError`。随后发出 warning 消息，把 `Status != "Success"` 的结果按 `ErrorKind` 映射为对应失败标签，并附上 `Diagnostics` 与 `FormattedCell`。
-- **格式化**：`formatDiagnosticCell` 把诊断报告包成 `Cell[…, "Code"]`；`normalizeDiagnosticBorders` 把 Unicode 制表符替换为 ASCII，规避 FrontEnd 窄数学字形导致的错位。
+- **格式化**：`formatDiagnosticCell` 把报告包成 `Cell[…, "Code"]`；`matheme-world::diagnostics` 在发送前把代码片段边框转成 ASCII，WL 侧不再做文本归一化。
 
 详见 [WSTP 桥接协议](bridge.md)。
 
-## 4. TypstForm 的双路径
+## 5. TypstForm 的双路径
 
 `TypstForm` / `MathemeToTypst` / `BoxesToTypst` 先把表达式经 `MakeBoxes` 变成盒子，再走两条路径之一：
 
@@ -53,6 +61,6 @@ Wolfram 侧全部代码在 `Kernel/`。公开 context 是 `` Runge`Matheme ``，
 
 `NativeDiagnostics -> True` 会让回落原因以诊断消息暴露。选项全表与原生/回落对照见 [TypstForm 参数指南](../usages/typstform.md)。
 
-## 5. 补全
+## 6. 补全
 
 `scripts/generate-completions.wl` 直接加载源码树中的 `Kernel/Matheme.wl`，枚举公开符号，从 `Options[f]` 或 `$argumentTypes` 读取选项名，生成 `AutoCompletionData/specialArgFunctions.tr` 直接写入装配后的 paclet；它不解析任何 Wolfram 源码来提取选项名。WL 专有的位置枚举目标写在 `Kernel/CompletionData.wl`。CI 无 kernel 时使用预生成表并核对源文件哈希。

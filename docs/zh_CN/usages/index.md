@@ -45,7 +45,7 @@ MathemeToGraphics[TypstForm[HoldForm[Integrate[Sin[x]/x, {x, 0, Infinity}]]]]
 ## 约定
 
 - 字符串输入按原样交给 Typst；`TypstForm` 输入会先转换为 Typst 数学片段再套模板。
-- 所有公开函数在遇到错误时返回 ErrorTools `Failure` 对象，而不是 `Abort`。用 `FailureQ` 检查。
+- 所有公开函数在遇到错误时返回 ErrorTools `Failure` 对象，而不是 `Abort`。用 `FailureQ` 检查；参数形状不受支持时返回 `MathemeCallError`，而不是保持未求值。
 - 失败对象携带 `Diagnostics`（结构化诊断）与 `FormattedCell`（Notebook 就绪的报告）。
 - 非致命 warning 同时以 `MathemeDiagnostic::warning` 消息发出；hint 只保留在诊断数据里。
 - 共享库在第一次调用时惰性加载；重新构建 DLL 前先调用 `MathemeClose[]`。

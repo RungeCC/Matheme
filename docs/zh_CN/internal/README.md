@@ -16,8 +16,8 @@ status: "current"
 │   MathemeCompile / TypstForm / SetMatheme / …                │
 ├──────────────────────────────────────────────────────────────┤
 │ Kernel/  —— WL 包                                            │
-│   Matheme.wl（公开函数）Core.wl（桥接/错误/缓存生命周期）      │
-│   TypstForm.wl（表达式 → Typst 参考路径）Completions.wl       │
+│   Matheme.wl（入口）Errors.wl（模板/warning）Core.wl（桥接）   │
+│   Compile.wl（编译与矢量结果）TypstForm.wl  Completions.wl      │
 ├──────────────────────────────────────────────────────────────┤
 │ WSTP LibraryFunction —— 单个 LinkObject 函数 matheme_call    │
 ├──────────────────────────────────────────────────────────────┤
@@ -47,12 +47,12 @@ status: "current"
 
 ## 3. 一次编译调用
 
-1. Wolfram 侧 `Kernel/Matheme.wl` 收集选项，做选项名、类型与格式冲突检查，必要时套用 `TypstTemplate`；
+1. Wolfram 侧 `Kernel/Compile.wl` 收集选项，做选项名、类型与格式冲突检查，必要时套用 `TypstTemplate`；
 2. `Kernel/Core.wl` 把参数装配为 `<|"Action" -> "compile", "Arguments" -> …|>` 信封，惰性加载共享库并调用；
 3. `matheme::call::serve` 解析信封并注入宿主字体路径，执行 action；`"AllowDownloads"` 的逐次放行由 `matheme-world` 的编译入口处理；
 4. `matheme-world` 构造/复用 world，运行 Typst 编译、导出与 `Evaluate`，收集诊断；
 5. `matheme-graphics` 在 `"Graphics"` 格式下直接从 `Frame` 树生成矢量表达式；
-6. 结果以统一 Association 写回；`Kernel/Core.wl` 发出 warning 消息，把失败映射为 ErrorTools `Failure`。
+6. 结果以统一 Association 写回；`Kernel/Core.wl` 发出 warning 消息，把失败映射为用 `Kernel/Errors.wl` 模板构造的 ErrorTools `Failure`。
 
 细节见 [WL 层](wl-layer.md) 与 [WSTP 桥接协议](bridge.md)。
 

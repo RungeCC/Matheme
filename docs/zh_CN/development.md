@@ -28,7 +28,7 @@ MacOSX 与 Linux ARM64 也支持；`scripts/build.nu --target <triple>` 可交�
 ## 2. 仓库布局
 
 ```
-Kernel/                 Wolfram 包源码（Matheme.wl、Core.wl、TypstForm.wl 等）
+Kernel/                 Wolfram 包源码（Matheme.wl、Errors.wl、Core.wl、Compile.wl、TypstForm.wl 等）
 crates/
   matheme/              唯一的 cdylib；WSTP 入口与 WL action 分发
   matheme-world/        Typst 世界、编译、字体/包缓存、查询、设置、诊断

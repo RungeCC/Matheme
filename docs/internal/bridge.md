@@ -52,7 +52,7 @@ Mapping of `"ErrorKind"` to WL failure tags:
 | `Library` | `MathemeLibraryError` | LibraryLink / WSTP transport or envelope protocol mismatch |
 | `Internal` | `MathemeInternalError` | A caught Rust panic or an unrecoverable internal invariant violation |
 
-`serve` catches panics with `catch_unwind` and maps them to `Internal`, avoiding throwing a Rust panic directly into Wolfram. On the WL side, `Kernel/Core.wl` wraps these fields into an ErrorTools `Failure`, attaching `Diagnostics` and `FormattedCell`.
+`serve` catches panics with `catch_unwind` and maps them to `Internal`, avoiding throwing a Rust panic directly into Wolfram. On the WL side, `Kernel/Core.wl` wraps these fields into an ErrorTools `Failure` built from a `Kernel/Errors.wl` template, attaching `Diagnostics` and `FormattedCell`.
 
 ## 4. Diagnostics
 
@@ -62,7 +62,7 @@ Diagnostics are ancillary data on a channel independent of failures. Each item c
 - `"Warning"` is kept in `Diagnostics` and also emitted by the WL side as a `MathemeDiagnostic::warning` message;
 - `"Hint"` is kept only in `Diagnostics` / `FormattedCell` and produces no message.
 
-`DiagnosticReport` is multi-line text for display in a Notebook; `Kernel/Core.wl` normalizes it and wraps it in `Cell[…, "Code"]`.
+`DiagnosticReport` is multi-line text for display in a Notebook. `matheme-world::diagnostics` converts snippet borders to ASCII before transfer (the FrontEnd misaligns Unicode box glyphs), and `Kernel/Core.wl` only wraps the report in `Cell[…, "Code"]`.
 
 ## 5. Shared State
 

@@ -336,6 +336,6 @@ MathemeToTypst[HoldForm[1/2],
 ## 6. 验证与生成物
 
 - `tests/wolfram/TypstFormTests.wl`：纯 WL 正确性与定制测试（不依赖编译库）。
-- `tests/wolfram/TypstFormNativeParityTests.wl`：需要已构建的 `LibraryResources/.../matheme.dll`，对每个认领选项做原生 vs WL 逐字符对照。
+- `tests/wolfram/TypstFormNativeParityTests.wl`：需要已构建于 `output/Matheme/LibraryResources/...` 的库，对每个认领选项做原生 vs WL 逐字符对照。
 - `Kernel/ArgumentTypes.wl` 与 `Kernel/TypstForm/NativeCapabilities.wl` 是生成物，分别由 Rust 的调用参数 schema 和 `crates/matheme-box/src/schema.rs` 的 `OPTIONS` 生成。后者包含 wire 版本与完整选项 schema（`Plane` / `Kind` / `Wire` / `Key` / `Claimed`）。新增或改动原生能力只能改 Rust 并重新运行生成器，不要手改 WL 生成物。
 - `crates/matheme-box/src/tables.json` 是 `scripts/generate-box-tables.wl` 从 WL 默认表生成的快照，`build.nu` 会在源哈希变化时按需重新生成（`--no-wolfram` 只警告）。Rust 加载时会校验顶层键集合与源码中的 `TABLE_KEYS` 一致；新增表必须同时更新生成脚本、Rust 加载器和 `TABLE_KEYS`。
