@@ -188,12 +188,33 @@ mod tests {
                 "BesselY"
             ))
             .unwrap(),
-            "Y_2(x)"
+            "Y_2 (x)"
         );
         assert_eq!(
             boxes_to_typst(&tagged(vec![Expr::string("m")], "EllipticK")).unwrap(),
             "K(m)"
         );
+    }
+
+    #[test]
+    fn explicit_row_spaces_prevent_script_merging() {
+        let tagged = |base: &str, sub: &str| {
+            box_expr(
+                "TemplateBox",
+                vec![
+                    Expr::normal(Symbol::LIST, vec![Expr::string(base), Expr::string(sub)]),
+                    Expr::string("Pochhammer"),
+                ],
+            )
+        };
+        let boxes = box_expr(
+            "RowBox",
+            vec![Expr::normal(
+                Symbol::LIST,
+                vec![tagged("a", "m + n"), Expr::string(" "), tagged("c", "d")],
+            )],
+        );
+        assert_eq!(boxes_to_typst(&boxes).unwrap(), "(a)_(m + n) (c)_d");
     }
 
     #[test]

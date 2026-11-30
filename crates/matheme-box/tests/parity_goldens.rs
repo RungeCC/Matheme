@@ -267,3 +267,36 @@ fn prime_after_subscript_parenthesizes_base() {
     ]);
     assert_eq!(render(boxes, Expr::association([])), "(f_y)'(x)");
 }
+
+#[test]
+fn bare_subscript_does_not_absorb_following_group() {
+    let boxes = row(vec![
+        normal("SubscriptBox", vec![string("Y"), string("2")]),
+        string("("),
+        string("x"),
+        string(")"),
+    ]);
+    assert_eq!(render(boxes, Expr::association([])), "Y_2 (x)");
+}
+
+#[test]
+fn call_inside_subscript_is_braced() {
+    let boxes = normal(
+        "SubscriptBox",
+        vec![
+            string("Y"),
+            row(vec![string("2"), string("("), string("x"), string(")")]),
+        ],
+    );
+    assert_eq!(render(boxes, Expr::association([])), "Y_(2(x))");
+}
+
+#[test]
+fn explicit_spaces_keep_adjacent_pochhammers_separate() {
+    let boxes = row(vec![
+        template(&["a", "m + n"], "Pochhammer"),
+        string(" "),
+        template(&["c", "d"], "Pochhammer"),
+    ]);
+    assert_eq!(render(boxes, Expr::association([])), "(a)_(m + n) (c)_d");
+}

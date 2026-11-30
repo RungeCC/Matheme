@@ -103,7 +103,20 @@ parityCases = {
     RowBox[{SuperscriptBox[SubscriptBox["f", "y"],
         FromCharacterCode[16^^2032]], "(", "x", ")"}],
     {},
-    "(f_y)'(x)"}
+    "(f_y)'(x)"},
+  {"BareSubscript-BeforeGroup",
+    RowBox[{SubscriptBox["Y", "2"], "(", "x", ")"}],
+    {},
+    "Y_2 (x)"},
+  {"Call-InsideSubscript",
+    SubscriptBox["Y", RowBox[{"2", "(", "x", ")"}]],
+    {},
+    "Y_(2(x))"},
+  {"ExplicitSpace-BetweenSubscripts",
+    RowBox[{TemplateBox[{"a", "m + n"}, "Pochhammer"], " ",
+      TemplateBox[{"c", "d"}, "Pochhammer"]}],
+    {},
+    "(a)_(m + n) (c)_d"}
 };
 
 RunTypstFormNativeParityTests[] := Module[{tests, report},

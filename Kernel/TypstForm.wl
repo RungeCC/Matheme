@@ -75,7 +75,13 @@ tryMakeTypst[HoldComplete[e_]] := Module[{res, conv},
   res
 ];
 
-symbolHasMakeTypstQ[sym_Symbol] := UpValues[sym] =!= {};
+(* UpValues of a ReadProtected built-in (I, for instance) emit General::readp
+   and return $Failed. Such a symbol cannot carry a user MakeTypst rule, so it
+   is simply not a candidate for the preprocessing fast path. *)
+symbolHasMakeTypstQ[sym_Symbol] := Module[{upvalues},
+  upvalues = Quiet[UpValues[sym], General::readp];
+  upvalues =!= $Failed && upvalues =!= {}
+];
 symbolHasMakeTypstQ[_] := False;
 
 exprMayHaveMakeTypstQ[HoldComplete[sym_Symbol]] := symbolHasMakeTypstQ[sym];
@@ -130,7 +136,7 @@ preprocessChildren[h : HoldComplete[e_], rules_List, depth_] :=
 
 (* Fast check whether an expression contains any symbol with UpValues *)
 containsUpValueSymbolQ[h_HoldComplete] :=
-  !FreeQ[h, s_Symbol /; UpValues[s] =!= {}];
+  !FreeQ[h, s_Symbol /; symbolHasMakeTypstQ[s]];
 
 makeBoxesPreprocessed[expr_, form_, rules_List] := Module[{held},
   held = HoldComplete[expr];

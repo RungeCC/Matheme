@@ -2,28 +2,87 @@
 (* Correctness and customization suite for the Wolfram-only conversion layer:
    MathemeToTypst / BoxesToTypst / TypstForm.  No matheme.dll or WSTP call is
    made here -- bootstrap.wl loads the checkout's kernel sources.  Tests that
-   compile Typst or render Graphics live in ../backend/TypstFormCompileTests.wl. *)
+   compile Typst or render Graphics live in ../backend/TypstFormCompileTests.wl.
+   Call both RunMathemeTypstFormTests[] and RunMathemeTypstFormRegressionTests[]
+   to cover the whole suite. *)
 
 Get[FileNameJoin[{DirectoryName[DirectoryName[$InputFileName]], "bootstrap.wl"}]];
 
 BeginPackage["Runge`Matheme`TypstFormTests`", {"Runge`Matheme`"}];
 
-RunMathemeTypstFormTests::usage = "RunMathemeTypstFormTests[] executes the TypstForm correctness and customization test suite (Wolfram-only, no backend).";
+RunMathemeTypstFormTests::usage = "RunMathemeTypstFormTests[] executes the TypstForm correctness and customization tests (Wolfram-only, no backend).";
+RunMathemeTypstFormRegressionTests::usage = "RunMathemeTypstFormRegressionTests[] executes the TypstForm regression tests (Wolfram-only, no backend).";
 
 Begin["`Private`"];
 
-RunMathemeTypstFormTests[] := Module[{tests, results, passed, total, symKet, symBra, symConst},
+setUpTypstFormTestSymbols[] := (
   ClearAll[symKet, symBra, symConst];
   symKet /: MakeTypst[symKet[x_]] := "lr(|" <> MathemeToTypst[x] <> " chevron.r)";
   symBra /: MakeTypst[symBra[x_], conv_] := "lr(chevron.l " <> conv[x] <> "|)";
-  symConst /: MakeTypst[symConst] := "cal(C)";
+  symConst /: MakeTypst[symConst] := "cal(C)"
+);
 
+tearDownTypstFormTestSymbols[] := ClearAll[symKet, symBra, symConst];
+
+reportTypstFormTests[tests_List] := Module[{results, passed, total},
+  results = TestReport[tests];
+  passed = results["TestsSucceededCount"];
+  total = Length[tests];
+  <|
+    "AllPassed" -> (passed === total),
+    "Succeeded" -> passed,
+    "Failed" -> results["TestsFailedCount"],
+    "Results" -> Association[
+      Map[
+        Function[id, results["TestResults"][id]["TestID"] -> results["TestResults"][id]["Outcome"]],
+        Keys[results["TestResults"]]
+      ]
+    ],
+    "Failures" -> Select[
+      Values[results["TestResults"]],
+      #["Outcome"] =!= "Success" &
+    ]
+  |>
+];
+
+RunMathemeTypstFormRegressionTests[] := Module[{tests},
+  setUpTypstFormTestSymbols[];
   tests = {
     (* --- Critical regressions reported by user --- *)
     VerificationTest[
       MathemeToTypst[Abs[Global`x]],
       "abs(x)",
       TestID -> "Regression-Abs-Semantic"
+    ],
+    VerificationTest[
+      {MathemeToTypst[HoldForm[I]], ToString[TypstForm[HoldForm[I]], OutputForm]},
+      {"i", "i"},
+      TestID -> "Regression-HoldForm-I-NoWarnings"
+    ],
+    VerificationTest[
+      MathemeToTypst[Inactive[Sum][
+        Times[
+          Power[Global`x, Global`m],
+          Power[Global`y, Global`n],
+          Pochhammer[Global`\[Alpha], Plus[Global`m, Global`n]],
+          Pochhammer[Global`\[Beta], Global`m],
+          Pochhammer[Derivative[1][Global`\[Beta]], Global`n],
+          Power[
+            Times[
+              Pochhammer[Global`\[Gamma], Plus[Global`m, Global`n]],
+              Factorial[Global`m],
+              Factorial[Global`n]
+            ],
+            -1
+          ]
+        ],
+        List[Global`m, 0, DirectedInfinity[1]],
+        List[Global`n, 0, DirectedInfinity[1]]
+      ]],
+      "attach(sum, b: m = 0, t: infinity) attach(sum, b: n = 0, t: infinity) " <>
+        "frac(x^m y^n (beta)_m (alpha)_(m + n) (beta')_n, " <>
+        "m! n! (gamma)_(m + n))",
+      TestID -> "Regression-Pochhammer-AdjacentSubscripts"
     ],
     VerificationTest[
       MathemeToTypst[Abs[Global`x], "DelimiterStyle" -> "Explicit"],
@@ -45,6 +104,26 @@ RunMathemeTypstFormTests[] := Module[{tests, results, passed, total, symKet, sym
       "F(phi mid(|) m)",
       TestID -> "Regression-EllipticF-VerticalSeparator"
     ],
+    VerificationTest[
+      MathemeToTypst[
+        HoldForm[Integrate[
+          Global`x^Global`\[Alpha] (1 - Global`x)^Global`\[Beta], {Global`x, 0, 1}]]],
+      "integral_0^1 x^alpha (1 - x)^beta thin dif x",
+      TestID -> "Regression-Integral-AdjacentScripts"
+    ],
+    VerificationTest[
+      MathemeToTypst[HoldForm[Subscript[Global`f, Global`y]'[Global`x]]],
+      "(f_y)'(x)",
+      TestID -> "Regression-PrimeAfterSubscript"
+    ]
+  };
+  tearDownTypstFormTestSymbols[];
+  reportTypstFormTests[tests]
+];
+
+RunMathemeTypstFormTests[] := Module[{tests},
+  setUpTypstFormTestSymbols[];
+  tests = {
     VerificationTest[
       MathemeToTypst[WeierstrassP[Global`z, {Global`g2, Global`g3}]],
       "pee(z; \"g2\", \"g3\")",
@@ -97,18 +176,6 @@ RunMathemeTypstFormTests[] := Module[{tests, results, passed, total, symKet, sym
       MathemeToTypst[Inactivate[Integrate[Global`x^2, {Global`x, 0, 1}]]],
       "integral_0^1 x^2 thin dif x",
       TestID -> "Calculus-InactivateIntegrate"
-    ],
-    VerificationTest[
-      MathemeToTypst[
-        HoldForm[Integrate[
-          Global`x^Global`\[Alpha] (1 - Global`x)^Global`\[Beta], {Global`x, 0, 1}]]],
-      "integral_0^1 x^alpha (1 - x)^beta thin dif x",
-      TestID -> "Regression-Integral-AdjacentScripts"
-    ],
-    VerificationTest[
-      MathemeToTypst[HoldForm[Subscript[Global`f, Global`y]'[Global`x]]],
-      "(f_y)'(x)",
-      TestID -> "Regression-PrimeAfterSubscript"
     ],
     VerificationTest[
       MathemeToTypst[HypergeometricPFQ[{Global`a, Global`b}, {Global`c}, Global`z]],
@@ -365,8 +432,13 @@ RunMathemeTypstFormTests[] := Module[{tests, results, passed, total, symKet, sym
        the generated `TemplateBoxToDisplayBoxes` table rather than a whitelist. *)
     VerificationTest[
       MathemeToTypst[HoldForm[BesselY[2, Global`x]]],
-      "Y_2(x)",
+      "Y_2 (x)",
       TestID -> "Template-HoldForm-BesselY"
+    ],
+    VerificationTest[
+      MathemeToTypst[HoldForm[Subscript[Global`Y, 2[Global`x]]]],
+      "Y_(2(x))",
+      TestID -> "Subscript-Call-Stays-In-Script"
     ],
     VerificationTest[
       MathemeToTypst[HoldForm[EllipticK[Global`m]]],
@@ -375,7 +447,7 @@ RunMathemeTypstFormTests[] := Module[{tests, results, passed, total, symKet, sym
     ],
     VerificationTest[
       MathemeToTypst[HoldForm[PolyLog[2, Global`z]]],
-      "op(\"Li\")_2(z)",
+      "op(\"Li\")_2 (z)",
       TestID -> "Template-HoldForm-PolyLog"
     ],
     VerificationTest[
@@ -465,26 +537,8 @@ RunMathemeTypstFormTests[] := Module[{tests, results, passed, total, symKet, sym
     ]
   };
 
-  ClearAll[symKet, symBra, symConst];
-
-  results = TestReport[tests];
-  passed = results["TestsSucceededCount"];
-  total = Length[tests];
-  <|
-    "AllPassed" -> (passed === total),
-    "Succeeded" -> passed,
-    "Failed" -> results["TestsFailedCount"],
-    "Results" -> Association[
-      Map[
-        Function[id, results["TestResults"][id]["TestID"] -> results["TestResults"][id]["Outcome"]],
-        Keys[results["TestResults"]]
-      ]
-    ],
-    "Failures" -> Select[
-      Values[results["TestResults"]],
-      #["Outcome"] =!= "Success" &
-    ]
-  |>
+  tearDownTypstFormTestSymbols[];
+  reportTypstFormTests[tests]
 ];
 
 End[];

@@ -255,7 +255,10 @@ joinTypstTokens[tokens_List] := Fold[
           tokTrim = StringTrim[tok, RegularExpression["^ +"]];
           tokCore = StringTrim[tok];
           If[tokCore === "",
-            acc,
+            (* Keep an explicit RowBox space as a pending separator: the next
+               token consumes it unless a tighter rule (delimiter, tight call,
+               ...) applies. Dropping it merges adjacent scripts in Typst. *)
+            If[tok === " " && !StringEndsQ[acc, " "], acc <> " ", acc],
             accLast = StringTake[accTrim, -1];
             tokFirst = StringTake[tokCore, 1];
             Which[
@@ -275,10 +278,10 @@ joinTypstTokens[tokens_List] := Fold[
               (* No space right after opening delims *)
               MemberQ[$typstNoTrailingSpaceAfter, accLast],
                 accTrim <> tokTrim,
-              (* A superscript must not absorb the following group: x^alpha (1-x).
-                 Subscripted function heads like Y_2(x) still bind tightly. *)
+              (* A bare script must not absorb the following group: x^alpha (1-x),
+                 Y_2 (x). A call inside the script is already braced by makeScript. *)
               tokFirst === "(" &&
-                StringMatchQ[accTrim, RegularExpression[".*\\^[A-Za-z0-9]+$"]],
+                StringMatchQ[accTrim, RegularExpression[".*[\\^_][A-Za-z0-9]+$"]],
                 accTrim <> " " <> tokTrim,
               (* Function / operator / Greek symbol followed by (x) -> sin(x), Gamma(z), op("erf")(x) *)
               tokFirst === "(" && StringEndsQ[acc, " "] && tightCallPrefixQ[accTrim],

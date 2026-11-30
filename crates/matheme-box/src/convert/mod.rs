@@ -117,17 +117,11 @@ fn ends_with_bare_script_after(s: &str, markers: &[char]) -> bool {
 }
 
 /// Whether a rendered fragment ends in a bare script (`f_y`, `x^2`, ...).
-/// Typst binds such a tail to a following prime, so the base needs parens.
+/// Typst binds such a tail to a following prime or group, so that neighbor
+/// must be separated (or the script must be braced instead).
 /// Mirrors `scriptAtEndQ` in `Boxes.wl`.
 pub(super) fn ends_with_bare_script(s: &str) -> bool {
     ends_with_bare_script_after(s, &['^', '_'])
-}
-
-/// Whether a fragment ends in a bare superscript (`x^alpha`, `x^2`, ...).
-/// Unlike a subscripted function head (`Y_2(x)`), that tail must be separated
-/// from a following group so Typst does not absorb it into the exponent.
-pub(super) fn ends_with_bare_superscript(s: &str) -> bool {
-    ends_with_bare_script_after(s, &['^'])
 }
 
 /// Borrow argument `index` of a box, or report malformed shape. The documented

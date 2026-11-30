@@ -5,7 +5,7 @@ use super::consts::{
     UNARY_CONTEXT_TOKENS,
 };
 use super::text::{is_number_string, map_char};
-use super::{Converter, Ctx, arg, ends_with_bare_superscript, node_list};
+use super::{Converter, Ctx, arg, ends_with_bare_script, node_list};
 use crate::ast::Node;
 use crate::error::Unsupported;
 use crate::head::Head;
@@ -462,6 +462,11 @@ pub(super) fn join_tokens(tokens: &[String]) -> String {
         let tok_trim = trim_start_spaces(raw);
         let tok_core = raw.trim();
         if tok_core.is_empty() {
+            // Standalone RowBox spaces are separators: without them, adjacent
+            // scripts silently merge in Typst (Pochhammer[a, b] Pochhammer[c, d]).
+            if raw == " " && out.as_bytes().last() != Some(&b' ') {
+                out.push(' ');
+            }
             continue;
         }
         let acc_last = last;
@@ -483,8 +488,9 @@ pub(super) fn join_tokens(tokens: &[String]) -> String {
         } else if tok_core == "," || tok_core == ";" || tok_core == "\\," || tok_core == "\\;" {
             out.push_str(tok_core);
             out.push(' ');
-        } else if tok_first == '(' && ends_with_bare_superscript(&out[..trim_len]) {
-            // A bare superscript must not absorb the following group: x^alpha (1-x).
+        } else if tok_first == '(' && ends_with_bare_script(&out[..trim_len]) {
+            // A bare script must not absorb the following group: x^alpha (1-x),
+            // Y_2 (x). A call inside the script is already braced by make_script.
             out.push(' ');
             out.push_str(tok_trim);
         } else if tables::no_trailing_space_after(acc_last)
