@@ -681,6 +681,51 @@ fn record_typst_diags(
     diagnostics.extend(items.iter().map(|d| diagnostics::from_typst(d, world)));
 }
 
+/// Strip `pt` from the root `<svg>` width/height attributes. typst-svg emits
+/// physical units there, which makes Wolfram's SVG importer convert them to
+/// pixels while leaving path coordinates in viewBox user units. Without units
+/// the viewport maps 1:1 to the viewBox, so imported Graphics bounds match the
+/// exported geometry. Nested elements are left untouched.
+fn strip_pt_attribute(head: &str, attribute: &str) -> String {
+    let needle = format!("{attribute}=\"");
+    let Some(position) = head.find(&needle) else {
+        return head.to_owned();
+    };
+    let value_start = position + needle.len();
+    let Some(relative_end) = head[value_start..].find('"') else {
+        return head.to_owned();
+    };
+    let value_end = value_start + relative_end;
+    let Some(number) = head[value_start..value_end].strip_suffix("pt") else {
+        return head.to_owned();
+    };
+    if number.parse::<f64>().is_err() {
+        return head.to_owned();
+    }
+    let mut out = String::with_capacity(head.len() - 2);
+    out.push_str(&head[..value_end - 2]);
+    out.push_str(&head[value_end..]);
+    out
+}
+
+fn normalize_svg_units(svg_text: &str) -> String {
+    let Some(start) = svg_text.find("<svg") else {
+        return svg_text.to_owned();
+    };
+    let Some(relative_end) = svg_text[start..].find('>') else {
+        return svg_text.to_owned();
+    };
+    let end = start + relative_end;
+    let mut head = svg_text[start..=end].to_owned();
+    head = strip_pt_attribute(&head, "width");
+    head = strip_pt_attribute(&head, "height");
+    let mut out = String::with_capacity(svg_text.len());
+    out.push_str(&svg_text[..start]);
+    out.push_str(&head);
+    out.push_str(&svg_text[end + 1..]);
+    out
+}
+
 fn export_svg(document: &PagedDocument, pages: Option<&PageRanges>) -> Vec<String> {
     let opts = SvgOptions::default();
     document
@@ -692,7 +737,7 @@ fn export_svg(document: &PagedDocument, pages: Option<&PageRanges>) -> Vec<Strin
                 NonZeroUsize::new(idx + 1).is_some_and(|n| ranges.includes_page(n))
             })
         })
-        .map(|(_, page)| svg(page, &opts))
+        .map(|(_, page)| normalize_svg_units(&svg(page, &opts)))
         .collect()
 }
 
@@ -1005,5 +1050,19 @@ mod tests {
             }
             _ => panic!("expected Svg output"),
         }
+    }
+
+    #[test]
+    fn svg_units_are_normalized_only_on_the_root_element() {
+        let input = "<svg width=\"595.28pt\" height=\"841.89pt\" viewBox=\"0 0 595.28 841.89\">\
+<rect width=\"10pt\" height=\"5pt\"/></svg>";
+        let expected = "<svg width=\"595.28\" height=\"841.89\" viewBox=\"0 0 595.28 841.89\">\
+<rect width=\"10pt\" height=\"5pt\"/></svg>";
+        assert_eq!(normalize_svg_units(input), expected);
+        assert_eq!(
+            normalize_svg_units("<svg viewBox=\"0 0 1 1\"/>"),
+            "<svg viewBox=\"0 0 1 1\"/>"
+        );
+        assert_eq!(normalize_svg_units("no svg here"), "no svg here");
     }
 }

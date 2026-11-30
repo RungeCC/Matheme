@@ -255,6 +255,56 @@ pub fn format_line(diag: &Diagnostic) -> String {
     format!("{}: {}\n", diag.severity.report_prefix(), diag.message)
 }
 
+/// Convert codespan's Unicode snippet borders to the ASCII forms used by the
+/// Notebook Code cell. The FrontEnd typesets box-drawing characters with
+/// narrow math glyphs even in monospace cells, which misaligns carets. This
+/// mirrors the mapping of `codespan_reporting::term::Chars::ascii()`.
+fn ascii_border_line(line: &str) -> String {
+    let leading: usize = line
+        .chars()
+        .take_while(|c| c.is_whitespace())
+        .map(char::len_utf8)
+        .sum();
+    let mut step = line.to_owned();
+
+    if let Some(tail) = line[leading..].strip_prefix("┌─") {
+        step = format!("{}-->{}", &line[..leading], tail);
+    } else {
+        let mut cursor = leading;
+        while cursor < line.len() && line.as_bytes()[cursor].is_ascii_digit() {
+            cursor += 1;
+        }
+        while let Some(ch) = line[cursor..].chars().next() {
+            if ch.is_whitespace() {
+                cursor += ch.len_utf8();
+            } else {
+                break;
+            }
+        }
+        if step[cursor..].starts_with('│') {
+            step.replace_range(cursor..cursor + '│'.len_utf8(), "|");
+        } else if step[leading..].starts_with('·') {
+            step.replace_range(leading..leading + '·'.len_utf8(), ".");
+        }
+    }
+
+    let snippet = step.find('|').is_some_and(|index| {
+        step[..index].chars().all(char::is_whitespace)
+            && step[index + 1..]
+                .chars()
+                .all(|c| matches!(c, '╭' | '╰' | '─' | '^' | '-' | '\'') || c.is_whitespace())
+    });
+    if snippet {
+        step = step.replace('╭', "/").replace('╰', "\\").replace('─', "-");
+    }
+    step
+}
+
+fn ascii_borders(text: &str) -> String {
+    let lines: Vec<String> = text.split('\n').map(ascii_border_line).collect();
+    lines.join("\n").trim().to_owned()
+}
+
 /// Render Typst diagnostics with the CLI's codespan formatter, then append
 /// non-Typst diagnostics as plain `error:` / `warning:` / `hint:` lines.
 pub fn format(
@@ -275,7 +325,7 @@ pub fn format(
     for diag in all.iter().filter(|d| d.source != DiagnosticSource::Typst) {
         text.push_str(&format_line(diag));
     }
-    text
+    ascii_borders(&text)
 }
 
 #[cfg(test)]
@@ -291,5 +341,30 @@ mod tests {
         assert_eq!(format_line(&err), "error: boom\n");
         assert_eq!(format_line(&warn), "warning: degraded\n");
         assert_eq!(format_line(&note), "hint: enable downloads\n");
+    }
+
+    #[test]
+    fn diagnostic_snippet_borders_are_ascii() {
+        let report = concat!(
+            "error: bad typst\n",
+            "  ┌─ main.typ:1:1\n",
+            "  │\n",
+            "1 │ #let x =\n",
+            "  │ ╭─^\n",
+            "  │ · expected expression\n",
+            "  · continuation\n",
+            "  ╰─\n",
+        );
+        let expected = concat!(
+            "error: bad typst\n",
+            "  --> main.typ:1:1\n",
+            "  |\n",
+            "1 | #let x =\n",
+            "  | /-^\n",
+            "  | \u{b7} expected expression\n",
+            "  . continuation\n",
+            "  \u{2570}\u{2500}",
+        );
+        assert_eq!(ascii_borders(report), expected);
     }
 }
