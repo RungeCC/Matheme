@@ -19,7 +19,7 @@ $testRoot = DirectoryName[DirectoryName[$InputFileName]];
    $Packages) so repeated Get of several suites in one kernel stays cheap while
    a foreign package can never shadow the code under test. *)
 If[!TrueQ[$loadedFromThisCheckout],
-  Get[FileNameJoin[{$testRoot, "Kernel", "init.m"}]];
+  Get[FileNameJoin[{$testRoot, "Kernel", "init.wl"}]];
   $loadedFromThisCheckout = True
 ];
 

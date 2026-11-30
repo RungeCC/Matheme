@@ -27,13 +27,13 @@ $HistoryLength = 0;
    nothing depends on the working directory. *)
 $benchDir = DirectoryName[ExpandFileName[$InputFileName]];
 $repoRoot = DirectoryName[DirectoryName[$benchDir]];
-If[! FileExistsQ[FileNameJoin[{$repoRoot, "Kernel", "Matheme.wl"}]],
+If[! FileExistsQ[FileNameJoin[{$repoRoot, "Kernel", "init.wl"}]],
   Print["bench: cannot locate the repository root from ", $InputFileName];
   Exit[2]
 ];
 
 Get[FileNameJoin[{$benchDir, "random_expression.wl"}]];
-Get[FileNameJoin[{$repoRoot, "Kernel", "Matheme.wl"}]];
+Get[FileNameJoin[{$repoRoot, "Kernel", "init.wl"}]];
 
 (* Load straight from the build tree: the converter is what is under test, so a
    stale assembled paclet would silently benchmark the wrong binary. The file

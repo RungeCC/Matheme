@@ -150,7 +150,7 @@ def main [
             exit 1
         }
         let manifest = (open $manifest_file)
-        for rel in ["Kernel/ArgumentTypes.wl" "Kernel/CompletionData.wl" "Kernel/init.m"] {
+        for rel in ["Kernel/ArgumentTypes.wl" "Kernel/CompletionData.wl" "Kernel/init.wl"] {
             let recorded = ($manifest.sources | get $rel)
             let actual = (open --raw ($ROOT | path join $rel) | hash sha256)
             if ($recorded != $actual) {
