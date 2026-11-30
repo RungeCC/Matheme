@@ -13,16 +13,16 @@ All Wolfram-side code lives in `Kernel/` and uses the Wolfram Structured Package
 
 | File | Contents |
 | --- | --- |
-| `init.wl` | SPF loader. Declares context-to-file mapping for paclets, handles reload cleanup, calls `PackageInitialize`, then registers FrontEnd completions. |
+| `init.wl` | SPF loader named by `PacletInfo.m`. Cleans up on reload, calls `PackageInitialize` with `IgnoreFiles` and `LoadLastFiles`, then registers FrontEnd completions. Each source file declares its own scope. |
 | `Finalize.wl` | SPF finalizer: sets `SyntaxInformation` and protects public symbols. Loaded last. |
-| `Matheme.wl` | Public `::usage` messages, settings/query/cache functions, and the argument-pattern conventions. |
+| `Matheme.wl` | Public `::usage` messages and settings, query, and cache functions. |
 | `Errors.wl` | Failure tags, FailureTemplate-style constructors, `Raise`/`Handle` helpers, and the single warning channel (`MathemeDiagnostic::warning`). Declares ``Wolfram`ErrorTools`` via `PackageImport`; `Core.wl`, `Compile.wl`, and `Matheme.wl` import it too because `PackageImport` is file-local. |
 | `Core.wl` | WSTP bridge, library lifecycle, option validation, backend Failure mapping, diagnostic cell formatting, `MathemeClose`. |
 | `Compile.wl` | Typst templates, compile options, validation, and the `MathemeCompile` / `MathemeToGraphics` entry points, including Failure fallthroughs and vector result handling. |
 | `ArgumentTypes.wl` | Generated file: argument patterns for each action, exported by the Rust schema generator. |
 | `CompletionData.wl` | WL-specific positional argument completion data (the only WL-only exception). |
 | `Completions.wl` | Reads `AutoCompletionData/specialArgFunctions.tr` from the assembled paclet and re-registers the same rules via ``FEPrivate`AddSpecialArgCompletion`` so that they take effect immediately in an already running FrontEnd; does not copy any completion data. |
-| `TypstForm.wl` | WL reference renderer from expressions/boxes to Typst and a wrapper for the native fast path. |
+| `TypstForm.wl` | Public expression and box conversion functions, the WL reference renderer, and the native fast path. |
 | `TypstForm/*.wl` | Reference rendering data such as character tables, box tables, configuration, and templates (the box table is also used to generate the Rust snapshot). |
 
 On reload the loader calls `MathemeClose` to close links, then unprotects and clears public and package-scoped symbols before `PackageInitialize` redefines them; file-local private symbols are overwritten as their files are read again. `Finalize.wl` sets public functions to `Protected` and `ReadProtected`; the four failure tag symbols and `MathemeDiagnostic` are only set to `Protected`.
@@ -49,7 +49,7 @@ Three outcome channels are kept distinct: invalid input becomes a `Failure`; bac
 ## 4. Bridge Details (`Core.wl`)
 
 - **Failure tags**: `MathemeLibraryError`, `MathemeCallError`, `MathemeCompileError`, and `MathemeInternalError` are registered in `Errors.wl` via `CreateErrorType`; failure templates in `Errors.wl` build every Failure, and public functions catch them with `Handle[_Failure]` and return normally.
-- **Library loading**: `FindLibrary["matheme"]` is tried first, then `LibraryResources/$SystemID/` next to `Kernel/` (installed paclet), then `output/Matheme/LibraryResources/$SystemID/` relative to the source tree. No `LibraryResources` directory is expected at the repository root. `loadFunctions[]` lazily calls `LibraryFunctionLoad[$library, "matheme_call", LinkObject, LinkObject]` and resets the native TypstForm link failure latch on success.
+- **Library loading**. `FindLibrary["matheme"]` is tried first, then `LibraryResources/$SystemID/` next to `Kernel/`, then `output/Matheme/LibraryResources/$SystemID/` relative to the source tree. `loadFunctions[]` lazily calls `LibraryFunctionLoad[$library, "matheme_call", LinkObject, LinkObject]`. Each eligible native TypstForm conversion tries the bridge again after an earlier failure.
 - **Unified calls**: `callUnchecked[name, args]` sends the envelope; if the result is not an Association, it unloads the library, clears `$call`, and throws `MathemeLibraryError`. It then emits warning messages and maps results with `Status != "Success"` to the corresponding failure tags according to `ErrorKind`, attaching `Diagnostics` and `FormattedCell`.
 - **Formatting**: `formatDiagnosticCell` wraps the report in `Cell[…, "Code"]`. `matheme-world::diagnostics` converts snippet borders to ASCII before sending the report, so the WL layer no longer normalizes text.
 
@@ -66,4 +66,4 @@ See [WSTP bridge protocol](bridge.md) for details.
 
 ## 6. Completions
 
-`scripts/generate-completions.wl` loads `Kernel/Matheme.wl` directly from the source tree, enumerates public symbols, reads option names from `Options[f]` or `$argumentTypes`, generates `AutoCompletionData/specialArgFunctions.tr`, and writes it directly into the assembled paclet; it does not parse any Wolfram source to extract option names. WL-specific positional enumeration targets are written in `Kernel/CompletionData.wl`. When CI has no kernel, it uses the pregenerated tables and verifies source file hashes.
+`scripts/generate-completions.wl` loads the source package through `Kernel/init.wl`, enumerates public symbols, and reads options from `Options[f]` or `$argumentTypes`. It writes `AutoCompletionData/specialArgFunctions.tr` directly into the assembled paclet. Wolfram-specific positional completions come from `Kernel/CompletionData.wl`. Kernel-free CI checks the pregenerated table's manifest against the source files listed in [Development Notes](../development.md#generated-files).

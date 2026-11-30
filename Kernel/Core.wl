@@ -40,9 +40,8 @@ $libraryFileName = Switch[$OperatingSystem,
 ];
 
 (* Installed paclets keep LibraryResources next to Kernel/. Source-tree calls
-   load Kernel/Matheme.wl directly and use the assembled paclet under output/,
-   so the build output is an explicit second candidate instead of relying on a
-   LibraryResources directory at the repository root. *)
+   load the SPF package through Kernel/init.wl and use the assembled library
+   under output/. *)
 $libraryRoot = DirectoryName[$InputFileName, 2];
 $library = First[
   Select[

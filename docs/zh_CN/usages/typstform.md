@@ -1,3 +1,10 @@
+---
+title: "TypstForm 参数指南"
+date: "2026-11-29"
+status: "current"
+lang: zh_CN
+---
+
 # TypstForm 参数指南
 
 本文说明 `TypstForm` / `MathemeToTypst` / `BoxesToTypst` 的全部选项、取值格式，以及每个选项在**原生 Rust 渲染路径**与 **WL 参考路径**之间的分工。

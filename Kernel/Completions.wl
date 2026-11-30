@@ -15,7 +15,7 @@
 
    Re-registering those same rules here via FE`Evaluate makes completions
    available immediately after PacletDirectoryLoad / Get in an already
-   running FrontEnd, and on the direct Get["Kernel/Matheme.wl"] dev path.
+   running FrontEnd, and on the direct Get["Kernel/init.wl"] dev path.
    No completion data is duplicated: this file only reads the .tr rules.
 
    FE`Evaluate forwards its argument to the FrontEnd process, so every rule

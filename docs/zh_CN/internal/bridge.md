@@ -2,6 +2,7 @@
 title: "WSTP 桥接协议"
 date: "2026-11-29"
 status: "current"
+lang: zh_CN
 ---
 
 # WSTP 桥接协议
@@ -67,7 +68,7 @@ action 名、参数结构体与 handler 在 `crates/matheme/src/lib.rs` 的 `wl_
 
 - **宿主字体路径**：Wolfram 安装自带的字体目录由桥接层注入 `matheme-world`，不属于用户设置。
 - **下载开关**：`"AllowDownloads"` 逐次开启时通过 `enter_call_downloads` 在调用期间放行；用户级 `"Downloads"` 设置则是进程级默认。
-- **库生命周期**：`MathemeClose` 先调用 `close` action 清空缓存，再 `LibraryFunctionUnload`。下一次调用会重新加载，并重置原生 TypstForm 链接失败锁存。
+- **库生命周期**。`MathemeClose[]` 调用 `close` 操作清空缓存，再用 `LibraryFunctionUnload` 卸载库。下次需要使用该库时会重新加载。即使上次桥接调用失败，每次符合条件的转换仍会尝试调用原生 TypstForm。
 
 ## 6. WSTP 通用层
 

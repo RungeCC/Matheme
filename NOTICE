@@ -66,6 +66,7 @@ under MIT OR Apache-2.0).
 ----------------------------------------------------------------------------
 5. Wolfram WSTP static library (proprietary - separate terms)
 ----------------------------------------------------------------------------
+LicenseRef-MathLink in PacletInfo.m refers to this agreement.
 matheme.dll statically links wstp64i4s.lib from the Wolfram WSTP DeveloperKit.
 That library is proprietary to Wolfram Research, Inc. and is NOT licensed
 under Apache-2.0. Its use is governed by the MathLink License Agreement:

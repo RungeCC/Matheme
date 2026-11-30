@@ -2,6 +2,7 @@
 title: "WL 包层"
 date: "2026-11-29"
 status: "current"
+lang: zh_CN
 ---
 
 # WL 包层
@@ -12,16 +13,16 @@ Wolfram 侧全部代码在 `Kernel/`，采用 Wolfram 结构化包格式（SPF�
 
 | 文件 | 内容 |
 | --- | --- |
-| `init.wl` | SPF loader。为 paclet 声明 context 到文件的映射，处理重载清理，调用 `PackageInitialize`，最后注册 FrontEnd 补全。 |
+| `init.wl` | 由 `PacletInfo.m` 指定的 SPF 加载器。处理重载清理，使用 `IgnoreFiles` 和 `LoadLastFiles` 调用 `PackageInitialize`，最后注册前端补全。作用域由各源文件自行声明。 |
 | `Finalize.wl` | SPF 收尾：设置 `SyntaxInformation` 并保护公开符号。最后加载。 |
-| `Matheme.wl` | 公开 `::usage` 消息、设置/查询/缓存函数，以及参数模式约定。 |
+| `Matheme.wl` | 公开 `::usage` 消息及设置、查询和缓存函数。 |
 | `Errors.wl` | 失败标签、FailureTemplate 风格的构造器、`Raise`/`Handle` 辅助函数，以及唯一的 warning 通道（`MathemeDiagnostic::warning`）。通过 `PackageImport` 声明 ``Wolfram`ErrorTools``；`Core.wl`、`Compile.wl`、`Matheme.wl` 也各自声明，因为 `PackageImport` 只对所在文件生效。 |
 | `Core.wl` | WSTP 桥接、库生命周期、选项校验、后端 Failure 映射、诊断单元格格式化、`MathemeClose`。 |
 | `Compile.wl` | Typst 模板、编译选项、校验，以及 `MathemeCompile` / `MathemeToGraphics` 入口、兜底 Failure 路线与矢量结果处理。 |
 | `ArgumentTypes.wl` | 生成文件：每个 action 的参数模式，由 Rust schema 生成器导出。 |
 | `CompletionData.wl` | WL 专有的位置参数补全数据（唯一的 WL-only 例外）。 |
 | `Completions.wl` | 读取装配后 paclet 中的 `AutoCompletionData/specialArgFunctions.tr`，把同一批规则通过 `` FEPrivate`AddSpecialArgCompletion `` 重新注册，让已运行的 FrontEnd 立即生效；不复制任何补全数据。 |
-| `TypstForm.wl` | 表达式/盒子 → Typst 的 WL 参考渲染器与原生快路径封装。 |
+| `TypstForm.wl` | 公开的表达式和盒子转换函数、WL 参考渲染器及原生快路径。 |
 | `TypstForm/*.wl` | 字符表、盒表、配置、模板等参考渲染数据（盒表同时用于生成 Rust 快照）。 |
 
 重新加载时，loader 先调用 `MathemeClose` 关闭链接，再解除保护并清除公开与包级作用域符号，然后由 `PackageInitialize` 重新定义；文件私有符号在文件被重新读取时被覆盖。`Finalize.wl` 将公开函数设为 `Protected`、`ReadProtected`；四个错误标签符号与 `MathemeDiagnostic` 只设为 `Protected`。
@@ -48,7 +49,7 @@ WL 层采用与 Morphe 的 `Error.wl` 相同的 ErrorTools 模型：私有代码
 ## 4. 桥接细节（`Core.wl`）
 
 - **错误标签**：`MathemeLibraryError`、`MathemeCallError`、`MathemeCompileError`、`MathemeInternalError` 在 `Errors.wl` 中通过 `CreateErrorType` 注册；所有 `Failure` 由 `Errors.wl` 的模板构造，公开函数用 `Handle[_Failure]` 捕获并正常返回。
-- **库加载**：先尝试 `FindLibrary["matheme"]`，再尝试 `Kernel/` 同级的 `LibraryResources/$SystemID/`（已安装 paclet），最后尝试源码树中相对路径 `output/Matheme/LibraryResources/$SystemID/`。仓库根目录不再需要 `LibraryResources` 目录。`loadFunctions[]` 惰性调用 `LibraryFunctionLoad[$library, "matheme_call", LinkObject, LinkObject]`，成功后重置原生 TypstForm 链接失败锁存。
+- **库加载**。先尝试 `FindLibrary["matheme"]`，再尝试 `Kernel/` 同级的 `LibraryResources/$SystemID/`，最后尝试源码树中的相对路径 `output/Matheme/LibraryResources/$SystemID/`。`loadFunctions[]` 按需调用 `LibraryFunctionLoad[$library, "matheme_call", LinkObject, LinkObject]`。即使上次调用失败，每次符合条件的转换仍会尝试通过桥接调用原生 TypstForm。
 - **统一调用**：`callUnchecked[name, args]` 发送信封；结果不是 Association 时卸载并清空 `$call`，抛 `MathemeLibraryError`。随后发出 warning 消息，把 `Status != "Success"` 的结果按 `ErrorKind` 映射为对应失败标签，并附上 `Diagnostics` 与 `FormattedCell`。
 - **格式化**：`formatDiagnosticCell` 把报告包成 `Cell[…, "Code"]`；`matheme-world::diagnostics` 在发送前把代码片段边框转成 ASCII，WL 侧不再做文本归一化。
 
@@ -65,4 +66,4 @@ WL 层采用与 Morphe 的 `Error.wl` 相同的 ErrorTools 模型：私有代码
 
 ## 6. 补全
 
-`scripts/generate-completions.wl` 直接加载源码树中的 `Kernel/Matheme.wl`，枚举公开符号，从 `Options[f]` 或 `$argumentTypes` 读取选项名，生成 `AutoCompletionData/specialArgFunctions.tr` 直接写入装配后的 paclet；它不解析任何 Wolfram 源码来提取选项名。WL 专有的位置枚举目标写在 `Kernel/CompletionData.wl`。CI 无 kernel 时使用预生成表并核对源文件哈希。
+`scripts/generate-completions.wl` 通过 `Kernel/init.wl` 加载源码包，枚举公开符号，并从 `Options[f]` 或 `$argumentTypes` 读取选项。脚本把 `AutoCompletionData/specialArgFunctions.tr` 直接写入装配后的 paclet。Wolfram 专用的位置参数补全来自 `Kernel/CompletionData.wl`。无内核的 CI 根据[开发说明](../development.md#生成文件)所列源文件核对预生成补全表的清单。

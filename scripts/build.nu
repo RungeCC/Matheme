@@ -102,20 +102,24 @@ def main [
         ^nu $setup_script
     }
 
-    # matheme-box embeds tables.json with include_str!, so refresh the snapshot
-    # BEFORE Cargo compiles. Kernel-free builds only warn about a stale snapshot.
+    # matheme-box embeds tables.json with include_str!, so verify or refresh
+    # the snapshot before Cargo compiles.
     let tables_file = ($ROOT | path join "crates" "matheme-box" "src" "tables.json")
     let source_hash = ([
         "Kernel/TypstForm/Characters.wl"
         "Kernel/TypstForm/Boxes.wl"
     ] | each {|rel| open --raw ($ROOT | path join $rel) | hash md5 } | str join ":")
-    let recorded_hash = (open $tables_file | get "$typstTableSourceHash" | default "")
+    let recorded_hash = (open $tables_file | get -o "$typstTableSourceHash")
     if ($recorded_hash != $source_hash) {
         if $no_wolfram or (which wolframscript | is-empty) {
-            print --stderr "warning: tables.json is stale; regenerate it locally with: wolframscript -file scripts/generate-box-tables.wl"
-        } else {
-            print --stderr "tables.json is stale; regenerating with wolframscript..."
-            ^wolframscript -file ($ROOT | path join "scripts" "generate-box-tables.wl")
+            print --stderr "error: tables.json is stale; regenerate it locally with: wolframscript -file scripts/generate-box-tables.wl"
+            exit 1
+        }
+        print --stderr "tables.json is stale; regenerating with wolframscript..."
+        ^wolframscript -file ($ROOT | path join "scripts" "generate-box-tables.wl")
+        if ((open $tables_file | get -o "$typstTableSourceHash") != $source_hash) {
+            print --stderr "error: regenerated tables.json does not match the Wolfram sources"
+            exit 1
         }
     }
 

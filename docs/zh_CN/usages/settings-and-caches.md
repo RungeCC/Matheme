@@ -2,6 +2,7 @@
 title: "设置与缓存"
 date: "2026-11-29"
 status: "current"
+lang: zh_CN
 ---
 
 # 设置与缓存

@@ -8,7 +8,7 @@ Wolfram ── source + options ──▶ Rust / WSTP ──▶ Typst ──▶ 
 
 ## Requirements
 
-- Wolfram 15.0 on Windows x86-64, Linux x86-64/ARM64, or macOS x86-64/ARM64 (runtime-tested on Windows 15.0 and Arch Linux WolframEngine 15.0; paclets for all these platforms are built in CI)
+- Wolfram 15.0 or later on Windows x86-64, Linux x86-64/ARM64, or macOS x86-64/ARM64. Runtime-tested on Windows and Arch Linux with Wolfram 15.0. CI builds paclets for Windows x86-64, Linux x86-64, and both macOS architectures.
 - The `Wolfram/ErrorTools` paclet (shipped with Wolfram 15)
 - A built paclet: `nu scripts/build.nu` (Rust toolchain, Nushell, and the WSTP DeveloperKit; on Linux also `openssl` and `util-linux-libs`/`libuuid`). Pass `-j <N>` to limit Cargo parallelism. For a kernel-free build that verifies checked-in generated assets, use `nu scripts/build.nu --no-wolfram` with `WSTP_SDK_DIR` set.
 

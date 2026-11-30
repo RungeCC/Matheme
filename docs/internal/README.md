@@ -17,7 +17,7 @@ This document describes the implementation structure for maintainers. For public
 │   MathemeCompile / TypstForm / SetMatheme / …                           │
 ├────────────────────────────────────────────────────────────────────────┤
 │ Kernel/ — WL package                                                   │
-│   Matheme.wl (entry)  Errors.wl (templates/warnings)  Core.wl (bridge)   │
+│   init.wl (loader)    Errors.wl (templates/warnings)  Core.wl (bridge)   │
 │   Compile.wl (compile + graphics)  TypstForm.wl  Completions.wl          │
 ├────────────────────────────────────────────────────────────────────────┤
 │ WSTP LibraryFunction — a single LinkObject function matheme_call        │
@@ -61,6 +61,6 @@ See [WL layer](wl-layer.md) and [WSTP bridge protocol](bridge.md) for details.
 
 - **Single entry point**: The Rust side exports only one LinkObject function; all actions go through the same envelope/result pipeline.
 - **Single source of truth**: Action names, argument structures, and host font requirements are declared in `wl_actions!`; `$displayNames` in `Kernel/Core.wl` must have a corresponding key. Argument patterns are exported via the schema generator to `Kernel/ArgumentTypes.wl`.
-- **Static box table consistency**: `matheme-box` reads the `tables.json` snapshot; the build script compares source hashes and fails on a mismatch.
+- **Static box table consistency**. `matheme-box` embeds `tables.json`. The build script regenerates it when the hashes differ and Wolfram generation is available. The build fails if the recorded hash still differs from the sources.
 - **Native/fallback division of labor**: Options or boxes that `matheme-box` cannot execute must explicitly report `Unsupported` rather than being silently ignored; the WL reference renderer guarantees semantic equivalence.
 - **Cache invalidation**: Changing font settings advances the generation, automatically invalidating `matheme-graphics`'s derived caches.

@@ -13,7 +13,7 @@ lang: en
 | --- | --- |
 | Rust toolchain (edition 2024) | Build the `matheme` shared library and the internal crates |
 | [Nushell](https://www.nushell.sh/) | Run the `scripts/*.nu` build scripts |
-| Wolfram 15.0 + WSTP DeveloperKit | Provide `wstp.h` and the link libraries; also provide `wolframscript` |
+| Wolfram 15.0 or later + WSTP DeveloperKit | Provide `wstp.h`, the link libraries, and `wolframscript` |
 | `Wolfram/ErrorTools` paclet | Distributed with Wolfram 15; runtime dependency |
 | Additional Linux dependencies | `openssl`, `util-linux-libs` / `libuuid` |
 
@@ -49,17 +49,21 @@ docs/                   This directory: usage / internal / design / audit docume
 
 ```sh
 nu scripts/build.nu              # Refresh box tables as needed, build the library, assemble output/Matheme, and package the .paclet
-nu scripts/build.nu --no-wolfram # Never start wolframscript: snapshots only warn, use pregenerated completions (CI)
+nu scripts/build.nu --no-wolfram
 nu scripts/build.nu --skip-pack  # Assemble the directory only, do not package the .paclet
 nu scripts/build.nu -j 4         # Limit Cargo parallelism (when memory is tight)
 ```
 
 `--no-wolfram` also disables the `wolframscript` call during SDK detection, so when using it locally you must specify the WSTP DeveloperKit via `--sdk-dir` or `$env.WSTP_SDK_DIR`.
 
+Linux x86-64 CI copies the WSTP DeveloperKit from a stopped container created from the official Wolfram Engine image pinned by SHA-256 in `.github/workflows/paclet.yml`. Update that digest and check the SDK path when upgrading the Linux SDK.
+
 Artifacts:
 
 - `output/Matheme/` — a directory that can be loaded directly with `PacletDirectoryLoad`
 - `output/Runge__Matheme-0.1.0.paclet` — a distributable paclet package
+
+The paclet uses `Apache-2.0` for Matheme's own code and `LicenseRef-MathLink` for the bundled WSTP library. The [NOTICE](../NOTICE) describes the MathLink License Agreement and the terms for other bundled components.
 
 ### Generated Files
 
@@ -71,9 +75,9 @@ Artifacts:
 | `AutoCompletionData/specialArgFunctions.tr` | `wolframscript -file scripts/generate-completions.wl`, written directly into the assembled paclet | No |
 | `.github/pregenerated/specialArgFunctions.{tr,manifest.json}` | `nu scripts/precompile-completions.nu`, consisting of locally precompiled completion tables and a manifest of source file hashes | **Yes** |
 
-When the source hash recorded in `tables.json` does not match the current WL source files, a normal build automatically regenerates the snapshot before Cargo compilation, ensuring that `include_str!` always reads the latest tables. If the conditions for regeneration are not met (`--no-wolfram` or no local wolframscript), only a warning is printed and the build continues; the pre-push hook is responsible for committing the refreshed snapshot to the repository.
+When the source hash recorded in `tables.json` differs from the current Wolfram sources, a normal build regenerates the snapshot and checks its hash again before Cargo compilation. If regeneration is disabled with `--no-wolfram`, unavailable because `wolframscript` is missing, or leaves a mismatched hash, the build fails. The pre-push hook refreshes and commits the snapshot.
 
-CI has no active Wolfram kernel: `--no-wolfram` skips all kernel calls (including SDK detection), consumes the completion tables committed under `.github/pregenerated/`, and verifies the source file hashes in the manifest. A `.paclet` is essentially a ZIP; all builds use `scripts/pack-paclet.py` for packaging and no longer call `CreatePacletArchive`. After changing public symbols, options, or the Rust argument schema, you must update these snapshots **in a local environment with wolframscript** — the pre-push hook generates them automatically and commits any changes; otherwise CI fails due to a hash mismatch.
+CI uses `--no-wolfram` to skip kernel calls and read the completion table from `.github/pregenerated/`. It checks the manifest hashes for `Kernel/ArgumentTypes.wl`, `Kernel/CompletionData.wl`, and `Kernel/init.wl`. Regenerate the completion table locally with `nu scripts/precompile-completions.nu` after changing public symbols, options, or the Rust argument schema. The pre-push hook also regenerates and commits it. All builds package the `.paclet` as a ZIP using `scripts/pack-paclet.py`.
 
 ## 4. Testing and Validation
 
@@ -90,9 +94,9 @@ wolframscript -file tests/wolfram/TypstFormTests.wl
 wolframscript -file tests/wolfram/TypstFormNativeParityTests.wl
 ```
 
-The package uses the Wolfram Structured Package Format (SPF): `Kernel/init.wl` is the loader, each source file declares its own exported/scoped/imported symbols, and `Kernel/Finalize.wl` seals the public API. Each suite loads `tests/bootstrap.wl`, which runs this checkout's `Kernel/init.wl`. No external `init.m` needs to be loaded first, and a Matheme build installed elsewhere cannot shadow the code under test. Backend suites still need the built DLL under `output/Matheme/LibraryResources/$SystemID/`.
+The package uses the Wolfram Structured Package Format (SPF). `Kernel/init.wl` loads the package, each source file declares its own exported, shared, and imported symbols, and `Kernel/Finalize.wl` seals the public API. Each suite loads `tests/bootstrap.wl`, which loads this checkout's `Kernel/init.wl` once per kernel. Keep the same Matheme checkout loaded for the duration of the test run. Backend suites need the built library under `output/Matheme/LibraryResources/$SystemID/`.
 
-`RenderTests.wl` and `VisualTests.wl` also load `tests/clean-frontend.wl`, which restarts the implicit FrontEnd with a private, empty preferences directory via ``Developer`InstallFrontEnd`` and `-preferencesDirectory`. `Rasterize` and PDF page-image import use the same hidden FrontEnd, so this isolates every rasterized comparison from the caller's notebook theme, background, and FrontEnd settings. No per-call option pinning is needed: plain `Rasterize` calls are deterministic because the FrontEnd itself is clean.
+Load `RenderTests.wl` and `VisualTests.wl` in a fresh command-line kernel. `tests/clean-frontend.wl` starts a hidden FrontEnd with a private, empty preferences directory via ``Developer`InstallFrontEnd`` and `-preferencesDirectory`. `Rasterize` and PDF page-image import use that FrontEnd, which isolates comparisons from the user's theme and settings. Both suites abort if the helper cannot start or reuse its isolated FrontEnd.
 
 See [`../bench/README.md`](../bench/README.md) for performance-related commands. `cargo test -p matheme-bench` runs the complexity/behavior regression guards, and `cargo bench -p matheme-bench` runs the Criterion benchmarks.
 
@@ -109,7 +113,7 @@ git config --local core.hooksPath .githooks
 
 ## 5. Extending the Public API
 
-Public Wolfram functions are defined in `Kernel/Matheme.wl`, and the bridge logic is in `Kernel/Core.wl`. Adding a new action requires synchronized changes in two places:
+The public API spans `Kernel/Matheme.wl` for settings, queries, and caches, `Kernel/Compile.wl` for compilation, `Kernel/TypstForm.wl` for expression and box conversion, and `Kernel/Core.wl` for the bridge and `MathemeClose`. Adding a new bridge action requires synchronized changes in two places.
 
 1. Register the action name, argument struct, and handler in `wl_actions!` in `crates/matheme/src/lib.rs`;
 2. Add the same key to `$displayNames` in `Kernel/Core.wl` for error messages.

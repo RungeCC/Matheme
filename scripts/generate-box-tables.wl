@@ -35,8 +35,8 @@ tables = AssociationThread[names, table /@ names];
 (* Staleness guard: tables.json is a snapshot of the WL sources above, and a
    stale snapshot makes the two engines diverge silently. The MD5 of the
    source files (in this exact order, ":"-separated, lowercase 32-digit hex)
-   is written as "$typstTableSourceHash"; scripts/build.nu compares it against
-   the current files and refuses to build a stale snapshot. *)
+   is written as "$typstTableSourceHash". scripts/build.nu regenerates the
+   snapshot on a mismatch when permitted and fails if it still does not match. *)
 sourceFiles = {
   FileNameJoin[{root, "Kernel", "TypstForm", "Characters.wl"}],
   FileNameJoin[{root, "Kernel", "TypstForm", "Boxes.wl"}]

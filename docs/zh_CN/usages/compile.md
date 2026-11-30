@@ -2,6 +2,7 @@
 title: "编译与结果"
 date: "2026-11-29"
 status: "current"
+lang: zh_CN
 ---
 
 # 编译与结果

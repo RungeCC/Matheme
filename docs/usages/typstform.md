@@ -1,3 +1,10 @@
+---
+title: "TypstForm Parameter Guide"
+date: "2026-11-29"
+status: "current"
+lang: en
+---
+
 # TypstForm Parameter Guide
 
 This document describes all options of `TypstForm` / `MathemeToTypst` / `BoxesToTypst`, their value formats, and how each option is divided between the **native Rust rendering path** and the **WL reference path**.

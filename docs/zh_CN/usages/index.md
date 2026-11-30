@@ -2,6 +2,7 @@
 title: "使用说明总览"
 date: "2026-11-29"
 status: "current"
+lang: zh_CN
 ---
 
 # 使用说明总览

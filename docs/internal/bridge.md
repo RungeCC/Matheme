@@ -68,7 +68,7 @@ Diagnostics are ancillary data on a channel independent of failures. Each item c
 
 - **Host font paths**: Font directories shipped with the Wolfram installation are injected into `matheme-world` by the bridge layer and are not part of user settings.
 - **Download switch**: When `"AllowDownloads"` is enabled per call, `enter_call_downloads` grants permission for the duration of the call; the user-level `"Downloads"` setting is a process-wide default.
-- **Library lifecycle**: `MathemeClose` first calls the `close` action to clear caches, then `LibraryFunctionUnload`. The next call reloads the library and resets the native TypstForm link failure latch.
+- **Library lifecycle**. `MathemeClose[]` calls the `close` action to clear caches and unloads the library with `LibraryFunctionUnload`. The next call that needs the library loads it again. Each eligible native TypstForm conversion attempts the bridge call even if a previous attempt failed.
 
 ## 6. Common WSTP Layer
 

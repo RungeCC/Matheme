@@ -2,6 +2,7 @@
 title: "内部说明总览"
 date: "2026-11-29"
 status: "current"
+lang: zh_CN
 ---
 
 # 内部说明总览
@@ -16,7 +17,7 @@ status: "current"
 │   MathemeCompile / TypstForm / SetMatheme / …                │
 ├──────────────────────────────────────────────────────────────┤
 │ Kernel/  —— WL 包                                            │
-│   Matheme.wl（入口）Errors.wl（模板/warning）Core.wl（桥接）   │
+│   init.wl（加载器）Errors.wl（模板/warning）Core.wl（桥接）   │
 │   Compile.wl（编译与矢量结果）TypstForm.wl  Completions.wl      │
 ├──────────────────────────────────────────────────────────────┤
 │ WSTP LibraryFunction —— 单个 LinkObject 函数 matheme_call    │
@@ -60,6 +61,6 @@ status: "current"
 
 - **单一入口**：Rust 侧只导出一个 LinkObject 函数，所有动作走同一条信封/结果管线。
 - **单一真相源**：action 名、参数结构、宿主字体需求在 `wl_actions!` 中声明；`Kernel/Core.wl` 的 `$displayNames` 必须有对应 key。参数模式经 schema 生成器导出到 `Kernel/ArgumentTypes.wl`。
-- **静态盒表一致性**：`matheme-box` 读取 `tables.json` 快照；构建脚本比对源哈希，不一致即失败。
+- **静态盒表一致性**。`matheme-box` 嵌入 `tables.json`。哈希不匹配且可以使用 Wolfram 时，构建脚本会重新生成快照。若记录的哈希仍与源文件不符，构建会失败。
 - **原生/回落分工**：`matheme-box` 执行不了的选项或盒子必须显式报 `Unsupported`，不能静默忽略；WL 参考渲染器保证语义等价。
 - **缓存失效**：字体设置变化推进 generation，使 `matheme-graphics` 的派生缓存自动失效。

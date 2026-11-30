@@ -2,6 +2,7 @@
 title: "开发说明"
 date: "2026-11-29"
 status: "current"
+lang: zh_CN
 ---
 
 # 开发说明
@@ -12,7 +13,7 @@ status: "current"
 | --- | --- |
 | Rust 工具链（edition 2024） | 编译 `matheme` 共享库与各内部 crate |
 | [Nushell](https://www.nushell.sh/) | 运行 `scripts/*.nu` 构建脚本 |
-| Wolfram 15.0 + WSTP DeveloperKit | 提供 `wstp.h` 与链接库；同时提供 `wolframscript` |
+| Wolfram 15.0 或更高版本 + WSTP DeveloperKit | 提供 `wstp.h`、链接库和 `wolframscript` |
 | `Wolfram/ErrorTools` paclet | 随 Wolfram 15 分发，运行时依赖 |
 | Linux 额外依赖 | `openssl`、`util-linux-libs` / `libuuid` |
 
@@ -48,17 +49,21 @@ docs/                   本目录：使用/内部/设计/审计文档
 
 ```sh
 nu scripts/build.nu              # 按需刷新盒表、构建库、装配 output/Matheme、打包 .paclet
-nu scripts/build.nu --no-wolfram # 全程不启动 wolframscript：快照只警告、用预生成补全（CI）
+nu scripts/build.nu --no-wolfram
 nu scripts/build.nu --skip-pack  # 只装配目录，不打 .paclet
 nu scripts/build.nu -j 4         # 限制 Cargo 并行度（内存紧张时）
 ```
 
 `--no-wolfram` 同时关闭 SDK 探测中的 `wolframscript` 调用，因此本地使用时需要通过 `--sdk-dir` 或 `$env.WSTP_SDK_DIR` 指定 WSTP DeveloperKit。
 
+Linux x86-64 的 CI 使用 `.github/workflows/paclet.yml` 中按 SHA-256 固定的官方 Wolfram Engine 镜像创建容器，再从未启动的容器中复制 WSTP DeveloperKit。升级 Linux SDK 时，请更新该摘要并核对 SDK 路径。
+
 产物：
 
 - `output/Matheme/` —— 可直接用 `PacletDirectoryLoad` 加载的目录
 - `output/Runge__Matheme-0.1.0.paclet` —— 可分发的 paclet 包
+
+Paclet 中的 Matheme 自有代码采用 `Apache-2.0`，随包提供的 WSTP 库适用 `LicenseRef-MathLink`。[NOTICE](../../NOTICE) 说明了 MathLink 许可协议以及其他随包组件的条款。
 
 ### 生成文件
 
@@ -70,9 +75,9 @@ nu scripts/build.nu -j 4         # 限制 Cargo 并行度（内存紧张时）
 | `AutoCompletionData/specialArgFunctions.tr` | `wolframscript -file scripts/generate-completions.wl`，直接写入装配后的 paclet | 否 |
 | `.github/pregenerated/specialArgFunctions.{tr,manifest.json}` | `nu scripts/precompile-completions.nu`，由本地预编译的补全表和源文件哈希清单组成 | **是** |
 
-`tables.json` 的源哈希与当前 WL 源文件不一致时，普通构建会在 Cargo 编译前自动重新生成该快照，确保 `include_str!` 读到的始终是最新表；达不到重新生成条件（`--no-wolfram` 或本地无 wolframscript）时只打印警告并继续，由 pre-push hook 负责把刷新后的快照提交到仓库。
+`tables.json` 记录的源哈希与当前 Wolfram 源文件不一致时，普通构建会重新生成快照，并在 Cargo 编译前再次核对哈希。若使用了 `--no-wolfram`、找不到 `wolframscript`，或重新生成后哈希仍不匹配，构建会失败。pre-push hook 会刷新并提交快照。
 
-CI 没有激活的 Wolfram kernel：用 `--no-wolfram` 全程跳过内核调用（包括 SDK 探测），消费 `.github/pregenerated/` 中已提交的补全表并核对清单里的源文件哈希。`.paclet` 本质就是 ZIP，所有构建统一用 `scripts/pack-paclet.py` 打包，不再调用 `CreatePacletArchive`。修改公开符号、选项或 Rust 参数 schema 后，需在**有 wolframscript 的本地环境**更新这些快照——pre-push hook 会自动生成并在有变化时提交，否则 CI 会因哈希不匹配而失败。
+CI 通过 `--no-wolfram` 跳过内核调用，从 `.github/pregenerated/` 读取补全表，并核对清单中 `Kernel/ArgumentTypes.wl`、`Kernel/CompletionData.wl` 和 `Kernel/init.wl` 的哈希。修改公开符号、选项或 Rust 参数模式后，请在本地运行 `nu scripts/precompile-completions.nu` 重新生成补全表。pre-push hook 也会重新生成并提交补全表。所有构建都用 `scripts/pack-paclet.py` 将 `.paclet` 打包成 ZIP。
 
 ## 4. 测试与校验
 
@@ -89,9 +94,9 @@ wolframscript -file tests/wolfram/TypstFormTests.wl
 wolframscript -file tests/wolfram/TypstFormNativeParityTests.wl
 ```
 
-本包采用 Wolfram 结构化包格式（SPF）：`Kernel/init.wl` 是 loader，各源文件就地声明自己导出/共享/导入的符号，`Kernel/Finalize.wl` 收尾保护公开 API。每个测试套件都会加载 `tests/bootstrap.wl`，由它运行当前 checkout 的 `Kernel/init.wl`。无需预先加载外部 `init.m`，安装在别处的 Matheme 版本也不会遮蔽被测代码。后端套件仍需要 `output/Matheme/LibraryResources/$SystemID/` 下已构建的 DLL。
+本包采用 Wolfram 结构化包格式（SPF）。`Kernel/init.wl` 加载包，各源文件就地声明导出、共享和导入的符号，`Kernel/Finalize.wl` 在最后保护公开 API。每个测试套件都会加载 `tests/bootstrap.wl`，由它在每个内核中加载一次当前检出的 `Kernel/init.wl`。测试期间请始终使用同一份 Matheme 源码。后端套件需要 `output/Matheme/LibraryResources/$SystemID/` 下已构建的库。
 
-`RenderTests.wl` 与 `VisualTests.wl` 还会加载 `tests/clean-frontend.wl`，它通过 ``Developer`InstallFrontEnd`` 和 `-preferencesDirectory` 让隐式前端在一个私有的空偏好目录中重启。`Rasterize` 与 PDF 页图导入使用的是同一个隐藏前端，因此所有栅格化比较都与调用者的笔记本主题、背景及前端设置隔离。无需逐次调用固定选项：`Rasterize` 的普通调用本身就是确定性的，因为前端是干净的。
+请在新启动的命令行内核中加载 `RenderTests.wl` 和 `VisualTests.wl`。`tests/clean-frontend.wl` 通过 ``Developer`InstallFrontEnd`` 和 `-preferencesDirectory` 启动隐藏前端，并使用私有的空偏好目录。`Rasterize` 和 PDF 页图导入都使用该前端，使比较结果与用户的主题和设置隔离。若辅助程序无法启动或复用隔离前端，两个套件都会中止。
 
 性能相关命令见 [`../bench/README.md`](../bench/README.md)。`cargo test -p matheme-bench` 运行复杂度/行为回归守卫，`cargo bench -p matheme-bench` 运行 Criterion 基准。
 
@@ -108,7 +113,7 @@ git config --local core.hooksPath .githooks
 
 ## 5. 扩展公开 API
 
-公开 Wolfram 函数定义在 `Kernel/Matheme.wl`，桥接逻辑在 `Kernel/Core.wl`。新增一个 action 需要两处同步：
+公开 API 分布在 `Kernel/Matheme.wl`（设置、查询和缓存）、`Kernel/Compile.wl`（编译）、`Kernel/TypstForm.wl`（表达式和盒子转换）及 `Kernel/Core.wl`（桥接和 `MathemeClose`）。新增桥接操作需要同步修改以下两处。
 
 1. 在 `crates/matheme/src/lib.rs` 的 `wl_actions!` 中登记 action 名、参数结构体与 handler；
 2. 在 `Kernel/Core.wl` 的 `$displayNames` 中加入相同 key，供错误信息显示。

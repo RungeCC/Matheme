@@ -2,6 +2,7 @@
 title: "Matheme 文档总览"
 date: "2026-11-29"
 status: "current"
+lang: zh_CN
 ---
 
 # Matheme 文档总览
