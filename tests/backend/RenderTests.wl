@@ -400,6 +400,35 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
       TestID -> "Fixed-Timestamp-Offset-Reaches-Typst-World"
     ],
     VerificationTest[
+      Module[{badCompile = MathemeCompile[42], badGraphics = MathemeToGraphics[42]},
+        FailureQ[badCompile] && badCompile[[1]] === MathemeCallError &&
+        FailureQ[badGraphics] && badGraphics[[1]] === MathemeCallError
+      ],
+      True,
+      TestID -> "Public-Entry-Failure-Fallthrough"
+    ],
+    VerificationTest[
+      FailureQ[Quiet[MathemeCompile["x", "CreationTimestamp" -> DateObject[{"bad"}]]]],
+      True,
+      TestID -> "Invalid-DateObject-Is-Call-Error"
+    ],
+    VerificationTest[
+      Module[{svg = First[MathemeCompile["x^2", "TypstTemplate" -> "Equation", "Format" -> "SVG"]["SVG"]], head},
+        head = First[StringCases[svg, StartOfString ~~ h : ("<svg" ~~ Shortest[___] ~~ ">") :> h]];
+        StringContainsQ[head, "width=\""] && !StringContainsQ[head, "pt\""]
+      ],
+      True,
+      TestID -> "SVG-Root-Units-Are-User-Units"
+    ],
+    VerificationTest[
+      Module[{res = MathemeCompile["#let x ="], cell},
+        cell = ToString[res["FormattedCell"]];
+        FailureQ[res] && !StringContainsQ[cell, "\:250c"] && !StringContainsQ[cell, "\:2502"]
+      ],
+      True,
+      TestID -> "Diagnostic-Report-Uses-ASCII-Borders"
+    ],
+    VerificationTest[
       Module[{pub = Names["Runge`Matheme`*"]},
         MemberQ[pub, "SetMatheme"] && MemberQ[pub, "ResetMatheme"] &&
           !MemberQ[pub, "MathemeSettings"] &&

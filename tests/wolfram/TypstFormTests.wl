@@ -200,7 +200,12 @@ RunMathemeTypstFormTests[] := Module[{tests, results, passed, total, symKet, sym
       TestID -> "Option-ConjugateStyle-Overline"
     ],
     VerificationTest[
-      MathemeToTypst[Element[Global`x, Reals], "BlackboardStyle" -> "Shorthand"],
+      (* The native converter may warn about a dropped StyleBox/FontFamily and
+         fall back to the WL renderer; the warning is not part of the result. *)
+      Quiet[
+        MathemeToTypst[Element[Global`x, Reals], "BlackboardStyle" -> "Shorthand"],
+        {Runge`Matheme`MathemeDiagnostic::warning}
+      ],
       "x in RR",
       TestID -> "Option-BlackboardStyle-Shorthand"
     ],

@@ -39,7 +39,10 @@ RunMathemeTypstFormCompileTests[] := Module[{tests, results, passed, total},
       TestID -> "Regression-FoxH-AssociationTemplateAndMid"
     ],
     VerificationTest[
-      And @@ (compilesCleanlyQ[MathemeToTypst[#]] & /@ {
+      (* Native box conversion warnings are a valid result channel; this case
+         checks compilation, so only that channel is suppressed here. *)
+      And @@ (compilesCleanlyQ[
+          Quiet[MathemeToTypst[#], {MathemeDiagnostic::warning}]] & /@ {
         Abs[Global`x],
         Norm[Global`x, 2],
         MeijerG[{{Global`a, Global`b}, {Global`c}}, {{Global`d}, {Global`e, Global`f}}, Global`x],

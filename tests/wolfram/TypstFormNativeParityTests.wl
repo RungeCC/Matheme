@@ -109,7 +109,10 @@ parityCases = {
 RunTypstFormNativeParityTests[] := Module[{tests, report},
   tests = Join[
     VerificationTest[
-      nativeResult[#[[2]], #[[3]]] === wlResult[#[[2]], #[[3]]] === #[[4]],
+      (* Parity compares strings; backend degradation warnings are expected
+         and are not part of the comparison. *)
+      Quiet[nativeResult[#[[2]], #[[3]]] === wlResult[#[[2]], #[[3]]] === #[[4]],
+        {Runge`Matheme`MathemeDiagnostic::warning}],
       True,
       TestID -> "Parity-" <> #[[1]]
     ] & /@ parityCases,
