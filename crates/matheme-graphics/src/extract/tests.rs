@@ -158,6 +158,54 @@ fn extracts_raw_raster_image_directly_as_decoded_pixels() {
 }
 
 #[test]
+fn applies_svg_use_transform_once_to_images_paths_and_clips() {
+    let svg = concat!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+             width="100" height="100">
+          <defs>
+            <path id="vector" d="M0 0H2V2H0Z"/>
+            <clipPath id="clip">
+              <use xlink:href="#vector" transform="matrix(2 0 0 2 1 2)"/>
+            </clipPath>
+            <image id="bitmap" width="2" height="2" xlink:href="data:image/png;base64,"##,
+        "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGP4z8DAAMIM////ZwAAHu8E/KPItPcAAAAASUVORK5CYII=",
+        r##""/>
+          </defs>
+          <g transform="translate(7 11)">
+            <use xlink:href="#bitmap" transform="matrix(3 0 0 3 13 17)"/>
+            <use xlink:href="#vector" transform="matrix(4 0 0 4 40 25)"/>
+          </g>
+          <g transform="translate(70 50)" clip-path="url(#clip)">
+            <rect width="10" height="10"/>
+          </g>
+        </svg>"##,
+    );
+    let source = format!(
+        "#set page(width: 100pt, height: 100pt, margin: 0pt, fill: none)\n#image(bytes({svg:?}), format: \"svg\", width: 100pt)"
+    );
+    let export = compile_typst(&source);
+    assert!(export.warnings.is_empty(), "{:?}", export.warnings);
+    let primitives = &export.pages[0].primitives;
+    let [
+        VectorPrimitive::Image {
+            size, transform, ..
+        },
+        VectorPrimitive::Paths { paths, .. },
+        VectorPrimitive::Clip { region, .. },
+    ] = primitives.as_slice()
+    else {
+        panic!("expected an image, a path, and a clip, got {primitives:?}");
+    };
+    assert_eq!(*size, [2., 2.]);
+    assert_eq!(*transform, [3., 0., 0., 3., 20., 66.]);
+    assert_eq!(
+        crate::geometry::subpaths_ctrl_bounds(&paths[0]),
+        Some([[47., 55.], [56., 64.]])
+    );
+    assert_eq!(region.bounds(), [[71., 75.], [44., 48.]]);
+}
+
+#[test]
 fn extracts_gradients_tilings_dash_phase_and_non_rect_clip_without_warnings() {
     let doc = compile_doc("#set page(width: auto, height: auto, margin: 0pt, fill: none)\nHello");
     let _ = export_vector(&doc, None, 101);

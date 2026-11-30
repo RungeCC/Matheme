@@ -152,7 +152,7 @@ impl Extractor {
     pub(super) fn extract_usvg_group(
         &mut self,
         group: &usvg::Group,
-        canvas_to_page: Affine,
+        parent_to_page: Affine,
         parent_opacity: f64,
         bbox: &mut BoundsTracker,
         primitives: &mut Vec<VectorPrimitive>,
@@ -165,8 +165,12 @@ impl Extractor {
             return;
         }
 
+        // usvg stores the rendering transforms on groups. Accumulate them as
+        // resvg does because cached absolute transforms can include a `<use>`
+        // transform twice.
+        let group_to_page = parent_to_page * affine_from_usvg(group.transform());
         if let Some(clip) = group.clip_path()
-            && let Some(region) = usvg_clip_region(clip, canvas_to_page, &mut self.warnings)
+            && let Some(region) = usvg_clip_region(clip, group_to_page, &mut self.warnings)
         {
             let [[x0, x1], [y0, y1]] = region.bounds();
             let clip_rect = Rect::new(x0, y0, x1, y1);
@@ -174,7 +178,7 @@ impl Extractor {
             let mut child_bbox = BoundsTracker::empty();
             self.extract_usvg_children(
                 group.children(),
-                canvas_to_page,
+                group_to_page,
                 opacity,
                 &mut child_bbox,
                 &mut child_primitives,
@@ -194,13 +198,13 @@ impl Extractor {
             return;
         }
 
-        self.extract_usvg_children(group.children(), canvas_to_page, opacity, bbox, primitives);
+        self.extract_usvg_children(group.children(), group_to_page, opacity, bbox, primitives);
     }
 
     fn extract_usvg_children(
         &mut self,
         children: &[usvg::Node],
-        canvas_to_page: Affine,
+        group_to_page: Affine,
         opacity: f64,
         bbox: &mut BoundsTracker,
         primitives: &mut Vec<VectorPrimitive>,
@@ -208,13 +212,13 @@ impl Extractor {
         for node in children {
             match node {
                 usvg::Node::Group(g) => {
-                    self.extract_usvg_group(g, canvas_to_page, opacity, bbox, primitives);
+                    self.extract_usvg_group(g, group_to_page, opacity, bbox, primitives);
                 }
                 usvg::Node::Path(path) => {
                     if !path.is_visible() {
                         continue;
                     }
-                    let path_affine = canvas_to_page * affine_from_usvg(path.abs_transform());
+                    let path_affine = group_to_page;
                     let bez = usvg_path_to_bez(path.data(), path_affine);
                     let fill = path.fill().map(|f| {
                         self.extract_usvg_paint(f.paint(), f.opacity().get(), opacity, path_affine)
@@ -288,7 +292,7 @@ impl Extractor {
                 usvg::Node::Text(text) => {
                     self.extract_usvg_group(
                         text.flattened(),
-                        canvas_to_page,
+                        group_to_page,
                         opacity,
                         bbox,
                         primitives,
@@ -298,22 +302,11 @@ impl Extractor {
                     if !img.is_visible() {
                         continue;
                     }
-                    let img_size = img.size();
-                    let iw = f64::from(img_size.width()).max(1e-6);
-                    let ih = f64::from(img_size.height()).max(1e-6);
-                    let img_to_canvas = affine_from_usvg(img.abs_transform());
                     match img.kind() {
                         usvg::ImageKind::SVG(nested) => {
-                            let n_size = nested.size();
-                            let nested_affine = canvas_to_page
-                                * img_to_canvas
-                                * Affine::scale_non_uniform(
-                                    iw / f64::from(n_size.width()).max(1e-6),
-                                    ih / f64::from(n_size.height()).max(1e-6),
-                                );
                             self.extract_usvg_group(
                                 nested.root(),
-                                nested_affine,
+                                group_to_page,
                                 opacity,
                                 bbox,
                                 primitives,
@@ -323,6 +316,8 @@ impl Extractor {
                         | usvg::ImageKind::PNG(bytes)
                         | usvg::ImageKind::GIF(bytes)
                         | usvg::ImageKind::WEBP(bytes) => {
+                            let iw = f64::from(img.size().width());
+                            let ih = f64::from(img.size().height());
                             let format = match img.kind() {
                                 usvg::ImageKind::JPEG(_) => EmbeddedImageFormat::Jpg,
                                 usvg::ImageKind::PNG(_) => EmbeddedImageFormat::Png,
@@ -332,7 +327,7 @@ impl Extractor {
                             };
                             let local_flip =
                                 Affine::translate((0.0, ih)) * Affine::scale_non_uniform(1.0, -1.0);
-                            let page_affine = canvas_to_page * img_to_canvas * local_flip;
+                            let page_affine = group_to_page * local_flip;
                             include_transformed_box(iw, ih, page_affine, bbox);
                             struct ArcBytes(Arc<Vec<u8>>);
                             impl AsRef<[u8]> for ArcBytes {
@@ -358,14 +353,14 @@ impl Extractor {
 
 fn usvg_clip_region(
     clip: &usvg::ClipPath,
-    canvas_to_page: Affine,
+    group_to_page: Affine,
     warnings: &mut DegradationWarnings,
 ) -> Option<ClipRegion> {
     let mut all_rect = true;
     let mut tracker = BoundsTracker::empty();
     let mut subpaths: Vec<Subpath> = Vec::new();
     let mut path_count = 0_usize;
-    let clip_affine = canvas_to_page * affine_from_usvg(clip.transform());
+    let clip_affine = group_to_page * affine_from_usvg(clip.transform());
     collect_usvg_clip_paths(
         clip.root(),
         clip_affine,
@@ -393,19 +388,20 @@ fn usvg_clip_region(
 
 fn collect_usvg_clip_paths(
     group: &usvg::Group,
-    clip_affine: Affine,
+    parent_to_page: Affine,
     all_rect: &mut bool,
     path_count: &mut usize,
     tracker: &mut BoundsTracker,
     out_subpaths: &mut Vec<Subpath>,
     warnings: &mut DegradationWarnings,
 ) {
+    let group_to_page = parent_to_page * affine_from_usvg(group.transform());
     for node in group.children() {
         match node {
             usvg::Node::Group(g) => {
                 collect_usvg_clip_paths(
                     g,
-                    clip_affine,
+                    group_to_page,
                     all_rect,
                     path_count,
                     tracker,
@@ -415,8 +411,7 @@ fn collect_usvg_clip_paths(
             }
             usvg::Node::Path(path) => {
                 *path_count += 1;
-                let p_aff = clip_affine * affine_from_usvg(path.abs_transform());
-                let bez = usvg_path_to_bez(path.data(), p_aff);
+                let bez = usvg_path_to_bez(path.data(), group_to_page);
                 if !is_axis_aligned_rect(&bez) {
                     *all_rect = false;
                 }
@@ -442,7 +437,7 @@ fn collect_usvg_clip_paths(
                 *all_rect = false;
                 collect_usvg_clip_paths(
                     text.flattened(),
-                    clip_affine,
+                    group_to_page,
                     all_rect,
                     path_count,
                     tracker,
