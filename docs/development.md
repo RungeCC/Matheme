@@ -90,7 +90,7 @@ wolframscript -file tests/wolfram/TypstFormTests.wl
 wolframscript -file tests/wolfram/TypstFormNativeParityTests.wl
 ```
 
-Each suite loads `tests/bootstrap.wl`, which loads `Kernel/Matheme.wl` from this checkout. No external `init.m` needs to be loaded first, and a Matheme build installed elsewhere cannot shadow the code under test. Backend suites still need the built DLL under `output/Matheme/LibraryResources/$SystemID/`.
+The package uses the Wolfram Structured Package Format (SPF): `Kernel/init.m` is the loader, `Kernel/Declarations.wl` holds all scope declarations, and `Kernel/Finalize.wl` seals the public API. Each suite loads `tests/bootstrap.wl`, which runs this checkout's `Kernel/init.m`. No external `init.m` needs to be loaded first, and a Matheme build installed elsewhere cannot shadow the code under test. Backend suites still need the built DLL under `output/Matheme/LibraryResources/$SystemID/`.
 
 `RenderTests.wl` and `VisualTests.wl` also load `tests/clean-frontend.wl`, which restarts the implicit FrontEnd with a private, empty preferences directory via ``Developer`InstallFrontEnd`` and `-preferencesDirectory`. `Rasterize` and PDF page-image import use the same hidden FrontEnd, so this isolates every rasterized comparison from the caller's notebook theme, background, and FrontEnd settings. No per-call option pinning is needed: plain `Rasterize` calls are deterministic because the FrontEnd itself is clean.
 

@@ -6,13 +6,16 @@ status: "current"
 
 # WL 包层
 
-Wolfram 侧全部代码在 `Kernel/`。公开 context 是 `` Runge`Matheme ``，实现细节在 `` Runge`Matheme`Private ``，`TypstForm` 的参考实现在 `` Runge`Matheme`Private`TypstForm ``。
+Wolfram 侧全部代码在 `Kernel/`，采用 Wolfram 结构化包格式（SPF）。``Kernel/init.m`` 是 loader：调用 `PackageInitialize`，由它扫描所有源文件并建立作用域。公开符号在 ``Runge`Matheme``，跨文件共享符号在 ``Runge`Matheme`PackageScope``，只用于单个文件的辅助函数则是该文件私有的。``Kernel/Declarations.wl`` 集中所有 `PackageExported` / `PackageScoped` / `PackageImport` 声明；``Kernel/Finalize.wl`` 在所有源文件加载后设置参数模式并保护公开符号。
 
 ## 1. 文件分工
 
 | 文件 | 内容 |
 | --- | --- |
-| `Matheme.wl` | 包入口。声明公开符号与 `::usage`，加载下列子系统，定义设置/查询/缓存函数，最后加载 `TypstForm.wl` 与 `Completions.wl`。 |
+| `init.m` | SPF loader。为 paclet 声明 context 到文件的映射，处理重载清理，调用 `PackageInitialize`，最后注册 FrontEnd 补全。 |
+| `Declarations.wl` | SPF 声明：公开符号、跨文件共享符号，以及 ``Wolfram`ErrorTools`` 导入。最先加载。 |
+| `Finalize.wl` | SPF 收尾：设置 `SyntaxInformation` 并保护公开符号。最后加载。 |
+| `Matheme.wl` | 公开 `::usage` 消息、设置/查询/缓存函数，以及参数模式约定。 |
 | `Errors.wl` | 失败标签、FailureTemplate 风格的构造器、`Raise`/`Handle` 辅助函数，以及唯一的 warning 通道（`MathemeDiagnostic::warning`）。 |
 | `Core.wl` | WSTP 桥接、库生命周期、选项校验、后端 Failure 映射、诊断单元格格式化、`MathemeClose`。 |
 | `Compile.wl` | Typst 模板、编译选项、校验，以及 `MathemeCompile` / `MathemeToGraphics` 入口、兜底 Failure 路线与矢量结果处理。 |
@@ -22,7 +25,7 @@ Wolfram 侧全部代码在 `Kernel/`。公开 context 是 `` Runge`Matheme ``，
 | `TypstForm.wl` | 表达式/盒子 → Typst 的 WL 参考渲染器与原生快路径封装。 |
 | `TypstForm/*.wl` | 字符表、盒表、配置、模板等参考渲染数据（盒表同时用于生成 Rust 快照）。 |
 
-包被重新加载时，先调用 `MathemeClose` 关闭链接，再清除公开与私有符号后重定义，避免旧定义残留。公开函数设为 `Protected`、`ReadProtected`；四个错误标签符号与 `MathemeDiagnostic` 只设为 `Protected`。
+重新加载时，loader 先调用 `MathemeClose` 关闭链接，再解除保护并清除公开与包级作用域符号，然后由 `PackageInitialize` 重新定义；文件私有符号会全新创建。`Finalize.wl` 将公开函数设为 `Protected`、`ReadProtected`；四个错误标签符号与 `MathemeDiagnostic` 只设为 `Protected`。
 
 ## 2. 调用管线
 

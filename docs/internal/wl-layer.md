@@ -7,13 +7,16 @@ lang: en
 
 # WL Package Layer
 
-All Wolfram-side code lives in `Kernel/`. The public context is ``Runge`Matheme```, implementation details live in ``Runge`Matheme`Private```, and the `TypstForm` reference implementation lives in ``Runge`Matheme`Private`TypstForm```.
+All Wolfram-side code lives in `Kernel/` and uses the Wolfram Structured Package Format (SPF). ``Kernel/init.m`` is the loader: it calls `PackageInitialize`, which scans every source file and sets up scopes. Public symbols live in ``Runge`Matheme```; symbols shared across files live in ``Runge`Matheme`PackageScope```; helpers used in only one file are private to that file. ``Kernel/Declarations.wl`` centralizes all `PackageExported` / `PackageScoped` / `PackageImport` declarations; ``Kernel/Finalize.wl`` sets argument patterns and seals public symbols after every source has loaded.
 
 ## 1. File Responsibilities
 
 | File | Contents |
 | --- | --- |
-| `Matheme.wl` | Package entry point. Declares public symbols and `::usage`, loads the subsystems below, defines settings/query/cache functions, and finally loads `TypstForm.wl` and `Completions.wl`. |
+| `init.m` | SPF loader. Declares context-to-file mapping for paclets, handles reload cleanup, calls `PackageInitialize`, then registers FrontEnd completions. |
+| `Declarations.wl` | SPF declarations: public symbols, package-scoped shared symbols, and the ``Wolfram`ErrorTools`` import. Loaded first. |
+| `Finalize.wl` | SPF finalizer: sets `SyntaxInformation` and protects public symbols. Loaded last. |
+| `Matheme.wl` | Public `::usage` messages, settings/query/cache functions, and the argument-pattern conventions. |
 | `Errors.wl` | Failure tags, FailureTemplate-style constructors, `Raise`/`Handle` helpers, and the single warning channel (`MathemeDiagnostic::warning`). |
 | `Core.wl` | WSTP bridge, library lifecycle, option validation, backend Failure mapping, diagnostic cell formatting, `MathemeClose`. |
 | `Compile.wl` | Typst templates, compile options, validation, and the `MathemeCompile` / `MathemeToGraphics` entry points, including Failure fallthroughs and vector result handling. |
@@ -23,7 +26,7 @@ All Wolfram-side code lives in `Kernel/`. The public context is ``Runge`Matheme`
 | `TypstForm.wl` | WL reference renderer from expressions/boxes to Typst and a wrapper for the native fast path. |
 | `TypstForm/*.wl` | Reference rendering data such as character tables, box tables, configuration, and templates (the box table is also used to generate the Rust snapshot). |
 
-When the package is reloaded, `MathemeClose` is called first to close links, then public and private symbols are cleared and redefined to avoid leftover old definitions. Public functions are set to `Protected` and `ReadProtected`; the four failure tag symbols and `MathemeDiagnostic` are only set to `Protected`.
+On reload the loader calls `MathemeClose` to close links, then unprotects and clears public and package-scoped symbols before `PackageInitialize` redefines them; file-local private symbols are recreated from scratch. `Finalize.wl` sets public functions to `Protected` and `ReadProtected`; the four failure tag symbols and `MathemeDiagnostic` are only set to `Protected`.
 
 ## 2. Call Pipeline
 
