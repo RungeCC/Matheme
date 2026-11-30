@@ -1,9 +1,14 @@
 (* ::Package:: *)
 (* SPF loader. PackageInitialize scans every .wl under Kernel/ (three levels
-   deep), so CompletionData.wl (generator-only) and the generated
-   NativeCapabilities.wl (loaded conditionally by TypstForm.wl) are excluded.
-   Completions.wl is also excluded: it must run after the package context is
-   finalized, in the caller's context, not as an SPF source file. *)
+   deep). Each source file declares its own PackageExported / PackageScoped /
+   PackageImport symbols; undeclared helpers stay private to their file.
+   Three files are excluded from the scan:
+     - CompletionData.wl is generator-only input, not runtime code;
+     - TypstForm/NativeCapabilities.wl is generated and loaded conditionally
+       by TypstForm.wl via Get;
+     - Completions.wl must run after the package is finalized, in the caller's
+       context, so it is loaded explicitly at the end of this loader.
+   Finalize.wl runs last and seals the public API. *)
 
 (* IgnoreFiles rejects names that do not exist, so only list the generated
    capability file when the generator has actually produced it. Keep every
@@ -11,7 +16,7 @@
 Module[{dir = DirectoryName[$InputFileName], ignored},
   (* A reload must drop protected public/package symbols first, otherwise SPF
      cannot re-install their definitions. File-local private symbols are
-     recreated from scratch by PackageInitialize, so they need no clearing. *)
+     overwritten when PackageInitialize reads their files again. *)
   If[MemberQ[$Packages, "Runge`Matheme`"],
     Quiet[Runge`Matheme`MathemeClose[]];
     Unprotect["Runge`Matheme`*", "Runge`Matheme`PackageScope`*"];
@@ -23,12 +28,11 @@ Module[{dir = DirectoryName[$InputFileName], ignored},
     AppendTo[ignored, "TypstForm/NativeCapabilities.wl"]
   ];
   PackageInitialize["Runge`Matheme`", <|
-    "HiddenImports" -> {"Wolfram`ErrorTools`"},
     "IgnoreFiles" -> ignored,
-    "LoadFirstFiles" -> "Declarations.wl",
     "LoadLastFiles" -> "Finalize.wl"
   |>];
 ];
 
-(* FrontEnd completions register after EndPackage, in the caller's context. *)
+(* FrontEnd completions register in the caller's context, after the package
+   context has been finalized. *)
 Get[FileNameJoin[{DirectoryName[$InputFileName], "Completions.wl"}]];

@@ -1,5 +1,14 @@
 (* ::Package:: *)
 
+(* SPF declarations for this file. Only symbols genuinely shared with
+   other source files are listed here; every other helper stays private
+   to this file. *)
+PackageScoped[{
+  $typstInfixSpacedOps, $typstNoLeadingSpaceBefore, $typstNoTrailingSpaceAfter, convertBox,
+  convertInsideDelim, formatMatrixBox, handleUnsupportedBox, joinTypstTokens, makeIconizedObject,
+  makeScript, makeScriptString, stripIdentityBoxes
+}]
+
 (* TypstForm/Boxes.wl: Context-aware Box -> Typst conversion engine. *)
 
 

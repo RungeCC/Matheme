@@ -1,5 +1,15 @@
 (* ::Package:: *)
 
+(* SPF declarations for this file. Only symbols genuinely shared with
+   other source files are listed here; every other helper stays private
+   to this file. *)
+PackageImport["Wolfram`ErrorTools`"]
+PackageExported[{
+  ClearMathemeCache, MathemeCallError, MathemeCompileError, MathemeInternalError,
+  MathemeLibraryError, MathemeQueryFonts, MathemeQueryPackages, MathemeReloadFonts,
+  MathemeReloadPackages, MathemeVersion, MathemeWarmup, ResetMatheme, SetMatheme, TypstTemplate
+}]
+
 (* Package entry point. Failure handling lives in Errors.wl; compilation and
    vector result handling in Compile.wl; the WSTP bridge in Core.wl. Private
    code raises Failure objects and public functions return them through

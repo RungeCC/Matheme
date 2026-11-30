@@ -1,5 +1,15 @@
 (* ::Package:: *)
 
+(* SPF declarations for this file. Only symbols genuinely shared with
+   other source files are listed here; every other helper stays private
+   to this file. *)
+PackageScoped[{
+  $typstDefaultCharMap, $typstDefaultOperatorMap, $typstDoubleStruckShorthands, $typstGreekWords,
+  $typstLeftDelimiters, $typstMatchingDelimiter, $typstMatrixDelimiterSpec, $typstRightDelimiters,
+  $typstScriptStyleLetters, $typstSemanticDelimiterFunctions, buildTypstCharMap,
+  buildTypstOperatorMap, escapeTypstString, mapTypstChar
+}]
+
 (* TypstForm/Characters.wl: Typst 0.15.1-verified character, operator, and delimiter tables. *)
 
 

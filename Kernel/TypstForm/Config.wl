@@ -1,5 +1,15 @@
 (* ::Package:: *)
 
+(* SPF declarations for this file. Only symbols genuinely shared with
+   other source files are listed here; every other helper stays private
+   to this file. *)
+PackageScoped[{
+  $typstActiveConfig, $typstBoxOptionDefaults, $typstCharMap, $typstEvalDepth,
+  $typstExprOptionDefaults, $typstInCasesCell, $typstInDelimiterDepth, $typstInMatrixCell,
+  $typstInQuantityUnit, $typstMaxEvalDepth, $typstNativeDiagnostics, $typstNativePatchCache,
+  $typstOperatorMap, $typstTemplateMap, normalizeRuleAssoc, normalizeRuleList, withTypstConfig
+}]
+
 (* TypstForm/Config.wl: option definitions, validation, and dynamic conversion state. *)
 
 

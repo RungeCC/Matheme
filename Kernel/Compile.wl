@@ -1,8 +1,16 @@
 (* ::Package:: *)
 
+(* SPF declarations for this file. Only symbols genuinely shared with
+   other source files are listed here; every other helper stays private
+   to this file. *)
+PackageImport["Wolfram`ErrorTools`"]
+PackageExported[{
+  MathemeCompile, MathemeToGraphics
+}]
+
 (* Compilation pipeline and Typst templates for MathemeCompile /
-   MathemeToGraphics. An SPF source file: shared helpers live in
-   Runge`Matheme`PackageScope` via Kernel/Declarations.wl. *)
+   MathemeToGraphics. An SPF source file: cross-file helpers are declared
+   PackageScoped here; the rest stay private to this file. *)
 
 (* ------------------------------------------------------------------------ *)
 (* Templates                                                                *)

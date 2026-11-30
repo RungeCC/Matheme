@@ -1,9 +1,21 @@
 (* ::Package:: *)
 
+(* SPF declarations for this file. Only symbols genuinely shared with
+   other source files are listed here; every other helper stays private
+   to this file. *)
+PackageImport["Wolfram`ErrorTools`"]
+PackageExported[{
+  MathemeClose
+}]
+PackageScoped[{
+  $argumentTypes, $call, $displayNames, $library, $libraryFileName, callFunction, callUnchecked,
+  checkArgumentTypes, checkOptionRules, checkedArgumentRules, enumOption, loadFunctions
+}]
+
 (* Core WSTP bridge, library lifecycle, and diagnostics.
-   An SPF source file: shared helpers live in Runge`Matheme`PackageScope`
-   via Kernel/Declarations.wl. Failure tags, templates, and warning emission
-   live in Errors.wl. *)
+   An SPF source file: cross-file helpers are declared PackageScoped here;
+   the rest stay private to this file. Failure tags, templates, and warning
+   emission live in Errors.wl. *)
 
 $displayNames = <|
   "compile" -> "MathemeCompile",

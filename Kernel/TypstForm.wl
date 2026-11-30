@@ -1,12 +1,23 @@
 (* ::Package:: *)
 
+(* SPF declarations for this file. Only symbols genuinely shared with
+   other source files are listed here; every other helper stays private
+   to this file. *)
+PackageExported[{
+  BoxesToTypst, MakeTypst, MathemeToTypst, TypstForm, TypstRaw
+}]
+PackageScoped[{
+  $typstNativeConfigVersion, $typstNativeOptionSchema, makeBoxesPreprocessed, nativeConfigPatch,
+  typstFormToString
+}]
+
 (* TypstForm.wl: Public entry points and expression preprocessing for TypstForm.
    Loads modular subsystems from Kernel/TypstForm/. *)
 
 
 (* Generated from matheme_box::OPTIONS. Defaults are fail-closed: before the
    generator has run there is no schema, so no patch can be claimed. Keep this
-   inside the TypstForm context so the symbols match the functions below. *)
+   Both symbols are declared PackageScoped at the top of this file. *)
 $typstNativeConfigVersion = 0;
 $typstNativeOptionSchema = <||>;
 

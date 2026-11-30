@@ -1,5 +1,12 @@
 (* ::Package:: *)
 
+(* SPF declarations for this file. Only symbols genuinely shared with
+   other source files are listed here; every other helper stays private
+   to this file. *)
+PackageScoped[{
+  convertTemplateBox
+}]
+
 (* TypstForm/Templates.wl: TemplateBox dispatch (user TemplateRules + built-in Wolfram templates). *)
 
 
