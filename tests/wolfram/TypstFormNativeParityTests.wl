@@ -49,6 +49,12 @@ nativeResult[boxes_, opts_List] := withCfg[
    crates/matheme-box/tests/parity_goldens.rs; update both in the same commit.
    Self-consistency alone cannot catch the two engines drifting together. *)
 parityCases = {
+  {"Unicode-Script-Before-Group", RowBox[{SuperscriptBox["x", "\[Alpha]"], "(", "y", ")"}],
+    {"CharacterRules" -> <|"\[Alpha]" -> "\[Alpha]"|>}, "x^\[Alpha] (y)"},
+  {"Dotted-Script-Before-Prime", SuperscriptBox[SuperscriptBox["x", "\[Alpha]"], "\[Prime]"],
+    {"CharacterRules" -> <|"\[Alpha]" -> "arrow.r"|>}, "(x^arrow.r)'"},
+  {"Operator-Script-Before-Group", RowBox[{SuperscriptBox["x", "+"], "(", "y", ")"}],
+    {}, "x^+ (y)"},
   {"FractionStyle-Slash", FractionBox["1", "2"], {"FractionStyle" -> "Slash"},
     "(1)/(2)"},
   {"ConjugateStyle-Overline", TemplateBox[{"x"}, "Conjugate"], {"ConjugateStyle" -> "Overline"},

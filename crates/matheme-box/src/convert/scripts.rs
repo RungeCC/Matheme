@@ -5,7 +5,7 @@ use super::consts::{
     BIG_OPERATORS, LIM_LIKE_OPERATORS, OVER_ACCENTS, OVERBRACE_MARK, OVERPAREN_MARK,
     SCRIPT_STYLE_PREFIXES, UNDER_ACCENTS, UNDERBRACE_MARK, UNDERPAREN_MARK, accent,
 };
-use super::{Converter, Ctx, arg, ends_with_bare_script, node_list};
+use super::{Converter, Ctx, arg, node_list};
 use crate::ast::Node;
 use crate::error::Unsupported;
 use crate::head::Head;
@@ -284,38 +284,40 @@ fn strip_brace_pair(s: &str) -> Option<&str> {
     None
 }
 
-/// The string a script position renders as: bare when it is a single token or
-/// an already-styled fragment, parenthesised otherwise.
+fn is_bare_script(s: &str) -> bool {
+    let mut chars = s.chars();
+    if let (Some(ch), None) = (chars.next(), chars.next()) {
+        return ch.is_alphanumeric() || matches!(ch, '*' | '+' | '-');
+    }
+    s.split('.')
+        .all(|part| !part.is_empty() && part.bytes().all(|ch| ch.is_ascii_alphabetic()))
+}
+
+/// A bare script at the end of a fragment can absorb a following group or
+/// prime. Use the same token rules as the script renderer.
+pub(super) fn ends_with_bare_script(s: &str) -> bool {
+    s.split_whitespace()
+        .next_back()
+        .and_then(|tail| tail.rsplit_once(['^', '_']))
+        .is_some_and(|(_, script)| is_bare_script(script))
+}
+
+/// Render a single token or a styled call directly and group other scripts.
 pub(super) fn make_script_string(raw: &str, force_keep_parens: bool) -> String {
     let s = raw.trim();
-    if s.is_empty() {
-        return "()".into();
+    let styled = || {
+        SCRIPT_STYLE_PREFIXES.iter().any(|prefix| {
+            s.strip_prefix(prefix)
+                .and_then(|rest| rest.strip_prefix('('))
+                .and_then(|rest| rest.strip_suffix(')'))
+                .is_some_and(|inner| !inner.is_empty() && !inner.contains(['(', ')']))
+        })
+    };
+    if !force_keep_parens && (is_bare_script(s) || styled()) {
+        s.to_owned()
+    } else {
+        format!("({s})")
     }
-    if force_keep_parens {
-        return format!("({s})");
-    }
-    if s.chars().count() == 1
-        && s.chars()
-            .all(|c| c.is_alphanumeric() || matches!(c, '*' | '+' | '-'))
-    {
-        return s.to_owned();
-    }
-    let dotted_ascii = s
-        .split('.')
-        .all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_alphabetic()))
-        && s.contains('.');
-    if s.chars().all(|c| c.is_ascii_alphabetic()) || dotted_ascii {
-        return s.to_owned();
-    }
-    if SCRIPT_STYLE_PREFIXES.iter().any(|prefix| {
-        s.starts_with(&format!("{prefix}("))
-            && s.ends_with(')')
-            && !s[prefix.len() + 1..s.len() - 1].contains('(')
-            && !s[prefix.len() + 1..s.len() - 1].contains(')')
-    }) {
-        return s.to_owned();
-    }
-    format!("({s})")
 }
 
 fn explicit_parenthesized(node: &Node) -> bool {

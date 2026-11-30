@@ -15,6 +15,7 @@ matheme-graphics.workspace = true
 matheme-world.workspace = true
 matheme-wl.workspace = true
 matheme-wstp.workspace = true
+quick-xml.workspace = true
 wolfram-library-link.workspace = true
 serde.workspace = true
 typst.workspace = true

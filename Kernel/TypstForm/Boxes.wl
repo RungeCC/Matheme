@@ -275,14 +275,13 @@ joinTypstTokens[tokens_List] := Fold[
               (* Escaped comma/semicolon inside mat/cases *)
               tokCore === "\\," || tokCore === "\\;",
                 accTrim <> tokCore <> " ",
+              (* A bare script must not absorb the following group: x^alpha (1-x),
+                 Y_2 (x). A call inside the script is already braced by makeScript. *)
+              tokFirst === "(" && scriptAtEndQ[accTrim],
+                accTrim <> " " <> tokTrim,
               (* No space right after opening delims *)
               MemberQ[$typstNoTrailingSpaceAfter, accLast],
                 accTrim <> tokTrim,
-              (* A bare script must not absorb the following group: x^alpha (1-x),
-                 Y_2 (x). A call inside the script is already braced by makeScript. *)
-              tokFirst === "(" &&
-                StringMatchQ[accTrim, RegularExpression[".*[\\^_][A-Za-z0-9]+$"]],
-                accTrim <> " " <> tokTrim,
               (* Function / operator / Greek symbol followed by (x) -> sin(x), Gamma(z), op("erf")(x) *)
               tokFirst === "(" && StringEndsQ[acc, " "] && tightCallPrefixQ[accTrim],
                 accTrim <> tokTrim,
@@ -315,14 +314,15 @@ joinTypstTokens[tokens_List] := Fold[
 (* Script formatting                                                        *)
 (* ------------------------------------------------------------------------ *)
 
+bareScriptQ[s_String] :=
+  (StringLength[s] === 1 && StringMatchQ[s, WordCharacter | "*" | "+" | "-"]) ||
+    StringMatchQ[s, RegularExpression["[A-Za-z]+(\\.[A-Za-z]+)*"]];
+
 makeScriptString[raw_String, forceKeepParens : True | False] := Module[{s = StringTrim[raw]},
-  Which[
-    s === "", "()",
-    forceKeepParens, "(" <> s <> ")",
-    StringLength[s] === 1 && StringMatchQ[s, WordCharacter | "*" | "+" | "-"], s,
-    StringMatchQ[s, RegularExpression["[A-Za-z]+(\\.[A-Za-z]+)*"]], s,
-    StringMatchQ[s, RegularExpression["(upright|bold|italic|bb|cal|scr|frak|sans|mono)\\([^()]+\\)"]], s,
-    True, "(" <> s <> ")"
+  If[!forceKeepParens &&
+      (bareScriptQ[s] ||
+        StringMatchQ[s, RegularExpression["(upright|bold|italic|bb|cal|scr|frak|sans|mono)\\([^()]+\\)"]]),
+    s, "(" <> s <> ")"
   ]
 ];
 
@@ -334,8 +334,10 @@ makeScript[in_] := Module[{keepParens, s},
 
 (* A trailing bare script (f_y, x^2, ...) binds a following prime or group in
    Typst, so the scripted base needs parentheses in those positions. *)
-scriptAtEndQ[s_String] :=
-  StringMatchQ[StringTrim[s], RegularExpression[".*[\\^_][A-Za-z0-9]+$"]];
+scriptAtEndQ[s_String] := AnyTrue[
+  StringCases[StringTrim[s], RegularExpression["[\\^_]([^\\s^_]+)$"] -> "$1"],
+  bareScriptQ
+];
 
 (* ------------------------------------------------------------------------ *)
 (* Context helpers                                                          *)

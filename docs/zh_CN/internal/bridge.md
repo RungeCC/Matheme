@@ -39,6 +39,8 @@ action 名、参数结构体与 handler 在 `crates/matheme/src/lib.rs` 的 `wl_
 
 新增 action 时必须同步 `Kernel/Core.wl` 的 `$displayNames`，否则错误信息会退化为原始 action 名。参数解码器用 `wl_args!` 声明，参数模式由 `matheme-option-schema` 导出到 `Kernel/ArgumentTypes.wl`。
 
+`MathemeToGraphics` 在 `"SVG"` 请求中设置内部参数 `"SvgForGraphics"`。Rust 桥接层随后为导入去掉根元素的 `width` 和 `height` 中的 `pt` 后缀。直接导出的 SVG 保留物理尺寸。
+
 ## 3. 结果与失败
 
 成功结果是不含内部 `"Status"` / `"DiagnosticReport"` 字段的 Association；失败通过 `"Status" != "Success"` 与 `"ErrorKind"` 传递。
@@ -62,7 +64,7 @@ action 名、参数结构体与 handler 在 `crates/matheme/src/lib.rs` 的 `wl_
 - `"Warning"` 除保留在 `Diagnostics` 外，还由 WL 侧以 `MathemeDiagnostic::warning` 消息发出；
 - `"Hint"` 只保留在 `Diagnostics` / `FormattedCell`，不产生消息。
 
-`DiagnosticReport` 是给 Notebook 展示的多行文本。`matheme-world::diagnostics` 在传输前把代码片段边框转成 ASCII（FrontEnd 会错位 Unicode 制表符），`Kernel/Core.wl` 只负责把它包成 `Cell[…, "Code"]`。
+`DiagnosticReport` 是在 Notebook 中显示的多行文本。`matheme-world::diagnostics` 使用 codespan 的 ASCII 字符集绘制代码片段边框，并保留源码和消息中的 Unicode。`Kernel/Core.wl` 把报告包成 `Cell[…, "Code"]`。
 
 ## 5. 共享状态
 

@@ -38,11 +38,11 @@ The path of `MathemeCompile` / `MathemeToGraphics`:
 5. `compileSource` converts `TypstForm[...]` to a string; `applyTemplate` applies the template (which must be a string after full expansion);
 6. `callUnchecked` calls the shared library and returns an Association or raises an ErrorTools `Failure`.
 
-Both public symbols have a final `___` downvalue that returns a `MathemeCallError` when the argument shape is invalid, so calls never stay unevaluated. `toGraphics` in `Compile.wl` prefers native vector frames from Rust and otherwise imports the `"SVG"` / `"PDF"` results; SVG units and backend bounds come from Rust, while imported pages get their `PlotRange` / `ImageSize` normalized in WL.
+Both public symbols have a final `___` downvalue that returns a `MathemeCallError` when the argument shape is invalid, so calls never stay unevaluated. `toGraphics` in `Compile.wl` prefers native vector frames from Rust and otherwise imports `"SVG"` or `"PDF"` results. The Rust bridge adapts SVG viewport dimensions only for Wolfram import. WL normalizes `PlotRange` and `ImageSize` on imported pages.
 
 ## 3. Error Handling (`Errors.wl`)
 
-The WL layer follows the ErrorTools model also used by Morphe's `Error.wl`: private code raises `Failure` objects and the public entry points catch them with `Handle[_Failure]`. All failures are created from `makeFailureTemplate`, which centralizes the tag, message parameters, and metadata. `releaseFailure` builds a value, `raiseFailure` throws it, and `wrapRaisedWith` adds context. The installed ErrorTools V1 has no `FailureTemplate` API, so this thin layer is implemented locally on top of `CreateFailure` / `Raise` / `Handle`.
+The WL layer follows the ErrorTools model also used by Morphe's `Error.wl`: private code raises `Failure` objects and the public entry points catch them with `Handle[_Failure]`. All failures are created from `makeFailureTemplate`, which centralizes the tag, message parameters, and metadata. `releaseFailure` builds a value and `raiseFailure` throws it. A library failure passes its message template and parameters directly to `CreateFailure` through this layer. ErrorTools V1 lacks a `FailureTemplate` API, so Matheme implements its template layer using `CreateFailure`, `Raise`, and `Handle`.
 
 Three outcome channels are kept distinct: invalid input becomes a `Failure`; backend warnings become `MathemeDiagnostic::warning` messages through `issueWarning`; hints stay in `Diagnostics` / `FormattedCell`. `Quiet` is reserved for expected environment absences (a missing DLL, an unload during cleanup, a FrontEnd API that may not exist), and suppresses only the named message where the message name is known.
 

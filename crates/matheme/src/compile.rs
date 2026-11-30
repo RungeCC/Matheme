@@ -14,6 +14,7 @@ use matheme_world::compile::{
     OutputFormat, PageRange, PageRanges, PagedCompileRequest, PdfStandards, Timestamp,
 };
 use matheme_world::{WorldDate, datetime_from_unix};
+use quick_xml::{Reader, events::Event};
 use serde::Deserialize;
 use typst::foundations::Value;
 
@@ -233,6 +234,7 @@ wl_args! {
         "BasePath" => pub base_path: PathBuf [decode::path()],
         "AllowDownloads" => pub allow_downloads: bool [decode::boolean()],
         "Format" => pub format: CompileFormat [schema::enumeration(|name| schema::parse_name::<CompileFormat>(name, "output format"))] = CompileFormat::Pdf,
+        "SvgForGraphics" => svg_for_graphics: bool [decode::boolean()] = false,
         "Pages" => pub pages: Option<PageRanges> [self::pages()] = None,
         "PDFStandard" => pub pdf_standards: PdfStandardsInput [self::pdf_standards()] = PdfStandardsInput::default(),
         "PDFTags" => pub pdf_tagged: bool [decode::boolean()] = true,
@@ -284,6 +286,47 @@ fn finish_failure(failure: CompileFailure) -> Answer {
     Failure::compile(failure.display_message())
         .with_diagnostics(failure.diagnostics, Some(failure.formatted))
         .into()
+}
+
+/// Wolfram's SVG importer converts the root dimensions from points to pixels
+/// but keeps path coordinates in viewBox units. Keep those scales at 1:1 for
+/// import by adjusting only the root dimensions of the temporary SVG.
+fn adapt_svg_for_graphics(svg: &mut String) {
+    let mut reader = Reader::from_str(svg);
+    let root = loop {
+        match reader.read_event() {
+            Ok(Event::Start(root) | Event::Empty(root)) if root.name().as_ref() == "svg" => {
+                break root;
+            }
+            Ok(Event::Decl(_) | Event::PI(_) | Event::Comment(_) | Event::DocType(_)) => {}
+            Ok(Event::Text(text)) if text.as_ref().trim().is_empty() => {}
+            _ => return,
+        }
+    };
+
+    let mut suffixes = Vec::new();
+    for attribute in root.attributes() {
+        let Ok(attribute) = attribute else { return };
+        if !matches!(attribute.key.as_ref(), "width" | "height") {
+            continue;
+        }
+        let Some(number) = attribute.value.strip_suffix("pt") else {
+            continue;
+        };
+        if !number.parse::<f64>().is_ok_and(f64::is_finite) {
+            continue;
+        }
+        // The slice reader borrows the attribute text from the SVG. Record
+        // byte ranges so the rest of the document keeps its original markup.
+        let std::borrow::Cow::Borrowed(value) = &attribute.value else {
+            return;
+        };
+        let start = value.as_ptr().addr() - svg.as_ptr().addr() + number.len();
+        suffixes.push(start..start + 2);
+    }
+    for suffix in suffixes.into_iter().rev() {
+        svg.replace_range(suffix, "");
+    }
 }
 
 pub fn run(input: CompileArgs) -> Answer {
@@ -387,7 +430,13 @@ pub fn run(input: CompileArgs) -> Answer {
                     rule!("Pages" -> pages as i64),
                     rule!("TotalPages" -> total_pages as i64),
                 ],
-                CompileOutput::Svg { pages, total_pages } => {
+                CompileOutput::Svg {
+                    mut pages,
+                    total_pages,
+                } => {
+                    if input.svg_for_graphics {
+                        pages.iter_mut().for_each(adapt_svg_for_graphics);
+                    }
                     let exported_pages = pages.len();
                     vec![
                         rule!("SVG" -> Expr::list(pages)),
@@ -425,6 +474,30 @@ mod tests {
     }
 
     #[test]
+    fn graphics_svg_adapts_only_root_viewport_attributes() {
+        let mut svg = concat!(
+            "\u{feff}<?xml version=\"1.0\"?>\n",
+            "<!-- <svg width=\"3pt\"/> -->\n",
+            "<svg stroke-width=\"2pt\" data-label='x > \"y\"' height = '60pt' width=\"1e2pt\">",
+            "<rect width=\"15pt\" height=\"20pt\"/></svg>",
+        )
+        .to_owned();
+        adapt_svg_for_graphics(&mut svg);
+        assert_eq!(
+            svg,
+            concat!(
+                "\u{feff}<?xml version=\"1.0\"?>\n",
+                "<!-- <svg width=\"3pt\"/> -->\n",
+                "<svg stroke-width=\"2pt\" data-label='x > \"y\"' height = '60' width=\"1e2\">",
+                "<rect width=\"15pt\" height=\"20pt\"/></svg>",
+            )
+        );
+        let mut nested = "<other><svg width=\"100pt\"/></other>".to_owned();
+        adapt_svg_for_graphics(&mut nested);
+        assert_eq!(nested, "<other><svg width=\"100pt\"/></other>");
+    }
+
+    #[test]
     fn parses_general_compile_options() {
         let expr = base_args([
             Rule::new("Format", "SVG"),
@@ -439,6 +512,7 @@ mod tests {
             CompileArgs::parse_args(&expr.as_association().unwrap()).expect("valid compile args");
 
         assert_eq!(parsed.format, CompileFormat::Svg);
+        assert!(!parsed.svg_for_graphics);
         assert!(!parsed.pdf_tagged);
         assert_eq!(parsed.timestamp.world_date, WorldDate::Fixed(1_795_003_200));
         assert!(parsed.features.contains(&Feature::A11yExtras));

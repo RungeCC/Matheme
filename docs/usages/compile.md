@@ -50,7 +50,7 @@ pdf["Pages"]     (* exported page count *)
 pdf["TotalPages"]
 ```
 
-`MathemeToGraphics` prefers vector `Graphics` generated directly from the Typst `Frame` tree; it can also import from `"SVG"` or `"PDF"`, but non-vector formats such as `"HTML"` are rejected. SVG units and diagnostic borders are normalized by the backend; the WL import path still normalizes `PlotRange` / `ImageSize` so that the page box does not clip glyph descenders or italic overhang.
+`MathemeToGraphics` prefers vector `Graphics` generated directly from the Typst `Frame` tree. It also accepts `"SVG"` and `"PDF"` for import into `Graphics` and rejects non-vector formats such as `"HTML"`. SVG returned by `MathemeCompile` and the CLI keeps Typst's physical page dimensions in `pt`. For SVG import into `Graphics`, the Rust bridge adapts the viewport dimensions to Wolfram's importer, and WL adjusts `PlotRange` and `ImageSize` so the page box does not clip glyph descenders or italic overhang.
 
 ## 3. Templates
 

@@ -39,6 +39,8 @@ Action names, argument structs, and handlers are declared centrally in `wl_actio
 
 When adding a new action, you must also update `$displayNames` in `Kernel/Core.wl`; otherwise error messages fall back to the raw action name. Argument decoders are declared with `wl_args!`, and argument patterns are exported by `matheme-option-schema` to `Kernel/ArgumentTypes.wl`.
 
+`MathemeToGraphics` sets the private `"SvgForGraphics"` argument on `"SVG"` requests. The Rust bridge then removes the `pt` suffix from the root `width` and `height` for import. Direct SVG exports keep their physical dimensions.
+
 ## 3. Results and Failures
 
 A successful result is an Association without the internal `"Status"` / `"DiagnosticReport"` fields; failures are conveyed through `"Status" != "Success"` and `"ErrorKind"`.
@@ -62,7 +64,7 @@ Diagnostics are ancillary data on a channel independent of failures. Each item c
 - `"Warning"` is kept in `Diagnostics` and also emitted by the WL side as a `MathemeDiagnostic::warning` message;
 - `"Hint"` is kept only in `Diagnostics` / `FormattedCell` and produces no message.
 
-`DiagnosticReport` is multi-line text for display in a Notebook. `matheme-world::diagnostics` converts snippet borders to ASCII before transfer (the FrontEnd misaligns Unicode box glyphs), and `Kernel/Core.wl` only wraps the report in `Cell[…, "Code"]`.
+`DiagnosticReport` is multi-line text for display in a Notebook. `matheme-world::diagnostics` renders snippet borders with codespan's ASCII character set, preserving Unicode in source text and messages. `Kernel/Core.wl` wraps the report in `Cell[…, "Code"]`.
 
 ## 5. Shared State
 

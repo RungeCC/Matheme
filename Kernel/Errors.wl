@@ -70,20 +70,11 @@ raiseFailure[
   extra_Association : <||>
 ] := Raise[releaseFailure[template, params, extra]];
 
-(* Like WrapRaisedWith in newer ErrorTools versions: attach context to any
-   Failure raised by the wrapped expression. *)
-wrapRaisedWith[template_mathemeFailureTemplate, params : (_Association | _List) : <||>] :=
-  Handle[{err_Failure :> raiseFailure[template, params, <|"CausedBy" -> err|>]}];
-
 (* ---- Named templates -------------------------------------------------- *)
 
 callFailureTemplate[template_String, info_Association : <||>] :=
   makeFailureTemplate[MathemeCallError, template,
     Join[<|"ErrorKind" -> "Call"|>, info]];
-
-libraryFailureTemplate[] :=
-  makeFailureTemplate[MathemeLibraryError, "Matheme library error: `Detail`",
-    <|"ErrorKind" -> "Library"|>];
 
 backendFailureTemplate[kind_String] :=
   makeFailureTemplate[Lookup[$errorTags, kind, MathemeLibraryError],
@@ -102,8 +93,8 @@ raiseCallError[template_String, params_Association : <||>] :=
   raiseFailure[callFailureTemplate[template], params];
 
 raiseLibraryError[template_String, params_Association : <||>, extra_Association : <||>] :=
-  raiseFailure[libraryFailureTemplate[], <|"Detail" -> TemplateApply[StringTemplate[template], params]|>,
-    Join[<|"MessageTemplate" -> template, "MessageParameters" -> params|>, extra]];
+  raiseFailure[makeFailureTemplate[MathemeLibraryError, template, <|"ErrorKind" -> "Library"|>],
+    params, extra];
 
 raiseBackendError[name_String, detail_String, kind_String, extra_Association : <||>] :=
   raiseFailure[backendFailureTemplate[kind],

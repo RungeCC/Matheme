@@ -1638,6 +1638,7 @@ dependencies = [
  "matheme-wl",
  "matheme-world",
  "matheme-wstp",
+ "quick-xml 0.42.0",
  "serde",
  "typst",
  "wolfram-library-link",
@@ -1706,6 +1707,7 @@ dependencies = [
 name = "matheme-world"
 version = "0.1.0"
 dependencies = [
+ "codespan-reporting",
  "comemo",
  "serde",
  "serde_json",

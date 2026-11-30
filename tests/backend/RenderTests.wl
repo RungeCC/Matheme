@@ -420,12 +420,13 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
       TestID -> "Invalid-DateObject-Is-Call-Error"
     ],
     VerificationTest[
-      Module[{svg = First[MathemeCompile["x^2", "TypstTemplate" -> "Equation", "Format" -> "SVG"]["SVG"]], head},
+      Module[{svg = First[MathemeCompile[
+          "#set page(width: 100pt, height: 60pt, margin: 0pt)\nHello", "Format" -> "SVG"]["SVG"]], head},
         head = First[StringCases[svg, StartOfString ~~ h : ("<svg" ~~ Shortest[___] ~~ ">") :> h]];
-        StringContainsQ[head, "width=\""] && !StringContainsQ[head, "pt\""]
+        StringContainsQ[head, "width=\"100pt\""] && StringContainsQ[head, "height=\"60pt\""]
       ],
       True,
-      TestID -> "SVG-Root-Units-Are-User-Units"
+      TestID -> "SVG-Keeps-Physical-Page-Dimensions"
     ],
     VerificationTest[
       Module[{res = MathemeCompile["#let x ="], cell},

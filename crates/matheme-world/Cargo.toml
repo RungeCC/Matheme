@@ -6,6 +6,7 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
+codespan-reporting.workspace = true
 typst.workspace = true
 typst-eval.workspace = true
 typst-html.workspace = true

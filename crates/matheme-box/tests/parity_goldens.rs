@@ -280,6 +280,18 @@ fn bare_subscript_does_not_absorb_following_group() {
 }
 
 #[test]
+fn bare_scripts_keep_groups_and_primes_separate() {
+    for script in ["α", "arrow.r", "+"] {
+        let patch = chars([Rule::new(string("α"), string(script))]);
+        let power = normal("SuperscriptBox", vec![string("x"), string("α")]);
+        let group = row(vec![power.clone(), string("("), string("y"), string(")")]);
+        let prime = normal("SuperscriptBox", vec![power, string("′")]);
+        assert_eq!(render(group, patch.clone()), format!("x^{script} (y)"));
+        assert_eq!(render(prime, patch), format!("(x^{script})'"));
+    }
+}
+
+#[test]
 fn call_inside_subscript_is_braced() {
     let boxes = normal(
         "SubscriptBox",

@@ -50,7 +50,7 @@ pdf["Pages"]     (* 导出页数 *)
 pdf["TotalPages"]
 ```
 
-`MathemeToGraphics` 优先使用 Typst `Frame` 树直接生成的矢量 `Graphics`；也可由 `"SVG"` 或 `"PDF"` 导入，但 `"HTML"` 等非矢量格式会被拒绝。SVG 单位与诊断边框由后端归一化；WL 导入路径仍会归一化 `PlotRange` / `ImageSize`，避免页框裁掉字形下伸部或斜体超界。
+`MathemeToGraphics` 优先使用 Typst `Frame` 树直接生成的矢量 `Graphics`，也支持从 `"SVG"` 和 `"PDF"` 导入 `Graphics`。请求 `"HTML"` 等非矢量格式会返回错误。`MathemeCompile` 和 CLI 返回的 SVG 保留 Typst 以 `pt` 表示的物理页面尺寸。将 SVG 导入为 `Graphics` 时，Rust 桥接层会按 Wolfram 导入器的行为调整视口尺寸，WL 再调整 `PlotRange` 和 `ImageSize`，避免页框裁掉字形下伸部或斜体超界。
 
 ## 3. 模板
 

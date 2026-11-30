@@ -3,16 +3,19 @@
 //! Typst 0.15 spans are `DiagSpan`, not plain `Span`: a numbered span must be
 //! resolved through `Source::range`, an external span already carries a byte
 //! range, and a detached span points nowhere. This module produces both a
-//! stable structured form and a plain-text rendering that matches `typst-cli`.
+//! stable structured form and a codespan report with ASCII snippet borders.
 
+use std::collections::HashMap;
+use std::io::{self, Write};
 use std::ops::Range;
 
+use codespan_reporting::diagnostic::{Diagnostic as Report, Label};
+use codespan_reporting::files::{Error as FilesError, Files};
+use codespan_reporting::term::{self, termcolor::Buffer};
 use typst::World;
-use typst::diag::{Severity, SourceDiagnostic};
-use typst::syntax::{DiagSpan, DiagSpanKind, FileId, Spanned};
-use typst_kit::diagnostics::{
-    DiagnosticFormat, DiagnosticWorld, emit as emit_diagnostics, termcolor,
-};
+use typst::diag::{FileError, Severity, SourceDiagnostic};
+use typst::syntax::{DiagSpan, DiagSpanKind, FileId, Lines, Spanned};
+use typst_kit::diagnostics::DiagnosticWorld;
 
 use crate::world::MathemeWorld;
 
@@ -255,77 +258,166 @@ pub fn format_line(diag: &Diagnostic) -> String {
     format!("{}: {}\n", diag.severity.report_prefix(), diag.message)
 }
 
-/// Convert codespan's Unicode snippet borders to the ASCII forms used by the
-/// Notebook Code cell. The FrontEnd typesets box-drawing characters with
-/// narrow math glyphs even in monospace cells, which misaligns carets. This
-/// mirrors the mapping of `codespan_reporting::term::Chars::ascii()`.
-fn ascii_border_line(line: &str) -> String {
-    let leading: usize = line
-        .chars()
-        .take_while(|c| c.is_whitespace())
-        .map(char::len_utf8)
-        .sum();
-    let mut step = line.to_owned();
+// Numbered spans are relative to the parsed source, which may have its BOM
+// removed. External byte ranges can also refer to files Typst never parsed.
+struct DiagnosticFiles<'a> {
+    world: &'a MathemeWorld,
+    sources: HashMap<FileId, Lines<String>>,
+}
 
-    if let Some(tail) = line[leading..].strip_prefix("┌─") {
-        step = format!("{}-->{}", &line[..leading], tail);
-    } else {
-        let mut cursor = leading;
-        while cursor < line.len() && line.as_bytes()[cursor].is_ascii_digit() {
-            cursor += 1;
+impl DiagnosticFiles<'_> {
+    fn span(&mut self, span: DiagSpan) -> Option<(FileId, Range<usize>)> {
+        let (id, range) = resolve_span(span, self.world)?;
+        if matches!(span.get(), DiagSpanKind::Number { .. })
+            && let std::collections::hash_map::Entry::Vacant(entry) = self.sources.entry(id)
+            && let Ok(source) = self.world.source(id)
+        {
+            entry.insert(source.lines().clone());
         }
-        while let Some(ch) = line[cursor..].chars().next() {
-            if ch.is_whitespace() {
-                cursor += ch.len_utf8();
+        Some((id, range))
+    }
+}
+
+impl<'a> Files<'a> for DiagnosticFiles<'_> {
+    type FileId = FileId;
+    type Name = String;
+    type Source = Lines<String>;
+
+    fn name(&self, id: FileId) -> Result<String, FilesError> {
+        Ok(self.world.name(id))
+    }
+
+    fn source(&self, id: FileId) -> Result<Self::Source, FilesError> {
+        if let Some(lines) = self.sources.get(&id) {
+            return Ok(lines.clone());
+        }
+        self.world
+            .file(id)
+            .and_then(|bytes| bytes.lines().map_err(Into::into))
+            .map_err(|error| match error {
+                FileError::NotFound(_) => FilesError::FileMissing,
+                other => io::Error::other(other).into(),
+            })
+    }
+
+    fn line_index(&self, id: FileId, given: usize) -> Result<usize, FilesError> {
+        let lines = self.source(id)?;
+        lines.byte_to_line(given).ok_or(FilesError::IndexTooLarge {
+            given,
+            max: lines.len_bytes(),
+        })
+    }
+
+    fn line_range(&self, id: FileId, given: usize) -> Result<Range<usize>, FilesError> {
+        let lines = self.source(id)?;
+        lines.line_to_range(given).ok_or(FilesError::LineTooLarge {
+            given,
+            max: lines.len_lines(),
+        })
+    }
+
+    fn column_number(&self, id: FileId, _: usize, given: usize) -> Result<usize, FilesError> {
+        let lines = self.source(id)?;
+        lines.byte_to_column(given).ok_or_else(|| {
+            if given <= lines.len_bytes() {
+                FilesError::InvalidCharBoundary { given }
             } else {
-                break;
+                FilesError::IndexTooLarge {
+                    given,
+                    max: lines.len_bytes(),
+                }
             }
-        }
-        if step[cursor..].starts_with('│') {
-            step.replace_range(cursor..cursor + '│'.len_utf8(), "|");
-        } else if step[leading..].starts_with('·') {
-            step.replace_range(leading..leading + '·'.len_utf8(), ".");
-        }
+        })
     }
-
-    let snippet = step.find('|').is_some_and(|index| {
-        step[..index].chars().all(char::is_whitespace)
-            && step[index + 1..]
-                .chars()
-                .all(|c| matches!(c, '╭' | '╰' | '─' | '^' | '-' | '\'') || c.is_whitespace())
-    });
-    if snippet {
-        step = step.replace('╭', "/").replace('╰', "\\").replace('─', "-");
-    }
-    step
 }
 
-fn ascii_borders(text: &str) -> String {
-    let lines: Vec<String> = text.split('\n').map(ascii_border_line).collect();
-    lines.join("\n").trim().to_owned()
+fn emit_diagnostics(
+    buffer: &mut Buffer,
+    world: &MathemeWorld,
+    diagnostics: &[SourceDiagnostic],
+) -> Result<(), FilesError> {
+    let mut files = DiagnosticFiles {
+        world,
+        sources: HashMap::new(),
+    };
+    // Notebook Code cells can render Unicode box glyphs at different widths.
+    let config = term::Config {
+        tab_width: 2,
+        chars: term::Chars::ascii(),
+        ..Default::default()
+    };
+    for diagnostic in diagnostics {
+        let labels = files
+            .span(diagnostic.span)
+            .map(|(id, range)| Label::primary(id, range))
+            .into_iter()
+            .chain(diagnostic.hints.iter().filter_map(|hint| {
+                let (id, range) = files.span(hint.span)?;
+                Some(Label::secondary(id, range).with_message(&hint.v))
+            }))
+            .collect();
+        let notes = diagnostic
+            .hints
+            .iter()
+            .filter(|hint| hint.span.is_detached())
+            .map(|hint| format!("hint: {}", hint.v))
+            .collect();
+        let report = match diagnostic.severity {
+            Severity::Error => Report::error(),
+            Severity::Warning => Report::warning(),
+        }
+        .with_message(&diagnostic.message)
+        .with_labels(labels)
+        .with_notes(notes);
+        term::emit(buffer, &config, &files, &report)?;
+
+        for point in &diagnostic.trace {
+            let Some((id, range)) = files.span(point.span.into()) else {
+                continue;
+            };
+            let lines = files.source(id)?;
+            let line = files.line_index(id, range.start)?;
+            let column = files.column_number(id, line, range.start)?;
+            let name = files.name(id)?;
+            let mut text = lines.text().get(range).unwrap_or_default().lines();
+            writeln!(
+                buffer,
+                "  {} at {name}:{}:{}",
+                point.v,
+                line + 1,
+                column + 1
+            )?;
+            write!(buffer, "    {}", text.next().unwrap_or_default())?;
+            if let Some(last) = text.next_back().and_then(|line| line.chars().next_back())
+                && !last.is_whitespace()
+            {
+                write!(buffer, "…{last}")?;
+            }
+            writeln!(buffer)?;
+        }
+        if !diagnostic.trace.is_empty() {
+            writeln!(buffer)?;
+        }
+    }
+    Ok(())
 }
 
-/// Render Typst diagnostics with the CLI's codespan formatter, then append
+/// Render Typst diagnostics using codespan's ASCII borders, then append
 /// non-Typst diagnostics as plain `error:` / `warning:` / `hint:` lines.
 pub fn format(
     world: &MathemeWorld,
     typst_diags: &[SourceDiagnostic],
     all: &[Diagnostic],
 ) -> String {
-    let mut buffer = termcolor::Buffer::no_color();
-    if let Err(err) = emit_diagnostics(
-        &mut buffer,
-        world,
-        typst_diags.iter(),
-        DiagnosticFormat::Human,
-    ) {
+    let mut buffer = Buffer::no_color();
+    if let Err(err) = emit_diagnostics(&mut buffer, world, typst_diags) {
         return format!("failed to render diagnostics: {err}");
     }
     let mut text = String::from_utf8_lossy(buffer.as_slice()).into_owned();
     for diag in all.iter().filter(|d| d.source != DiagnosticSource::Typst) {
         text.push_str(&format_line(diag));
     }
-    ascii_borders(&text)
+    text
 }
 
 #[cfg(test)]
@@ -345,26 +437,21 @@ mod tests {
 
     #[test]
     fn diagnostic_snippet_borders_are_ascii() {
-        let report = concat!(
-            "error: bad typst\n",
-            "  ┌─ main.typ:1:1\n",
-            "  │\n",
-            "1 │ #let x =\n",
-            "  │ ╭─^\n",
-            "  │ · expected expression\n",
-            "  · continuation\n",
-            "  ╰─\n",
-        );
-        let expected = concat!(
-            "error: bad typst\n",
-            "  --> main.typ:1:1\n",
-            "  |\n",
-            "1 | #let x =\n",
-            "  | /-^\n",
-            "  | \u{b7} expected expression\n",
-            "  . continuation\n",
-            "  \u{2570}\u{2500}",
-        );
-        assert_eq!(ascii_borders(report), expected);
+        let source = "first\n  │ source\nthird\nfourth\n";
+        let world = MathemeWorld::new(source.into(), Default::default(), ".".into());
+        let span = DiagSpan::from_range(world.main(), 0..source.find("fourth").unwrap());
+        let mut diag = SourceDiagnostic::error(span, "bad Typst");
+        diag.hints.push(Spanned::new(
+            "first hint line\nsecond hint line with ╭ and ·".into(),
+            span,
+        ));
+        let report = format(&world, &[diag], &[]);
+        assert!(report.contains("-->"), "{report}");
+        assert!(report.contains("first hint line\n"), "{report}");
+        assert!(report.contains("second hint line with ╭ and ·"), "{report}");
+        assert!(report.contains("│ source"), "{report}");
+        let borders = report.replace("│ source", "").replace("╭ and ·", "");
+        assert!(!borders.contains(['│', '╭', '╰', '─', '·']), "{report}");
+        assert!(report.ends_with('\n'));
     }
 }

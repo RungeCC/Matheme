@@ -18,6 +18,18 @@ typesFile = FileNameJoin[{root, "Kernel", "ArgumentTypes.wl"}];
 dataFile = FileNameJoin[{root, "Kernel", "CompletionData.wl"}];
 packageFile = FileNameJoin[{root, "Kernel", "init.wl"}];
 
+(* Fingerprint the inputs before loading them. The kernel-free build checks
+   the same file set, including generated and nested Wolfram sources. *)
+relativeSource[file_] :=
+  StringRiffle[FileNameSplit[FileNameDrop[file, FileNameDepth[root]]], "/"];
+sourceFiles = Append[
+  Select[FileNames["*.wl", FileNameJoin[{root, "Kernel"}], Infinity], FileType[#] === File &],
+  FileNameJoin[{root, "scripts", "generate-completions.wl"}]
+];
+sourceHashes = Association[
+  (relativeSource[#] -> IntegerString[FileHash[#, "SHA256"], 16, 64]) & /@ Sort[sourceFiles]
+];
+
 (* CI consumes a checked-in copy of this table instead of running a kernel.
    MATHEME_COMPLETIONS_OUT lets the local precompile step write it together
    with the source manifest under .github/pregenerated/. *)
@@ -96,19 +108,11 @@ WriteString[stream,
 Close[stream];
 Print["Wrote ", outFile];
 
-(* Fingerprint the inputs so CI can reject a stale checked-in table without
-   ever starting a kernel. IntegerString gives the same lowercase hex digest
-   as Nushell's `hash sha256`. *)
 manifestFile = FileNameJoin[{outDir, "specialArgFunctions.manifest.json"}];
-hash[file_] := IntegerString[FileHash[file, "SHA256"], 16, 64];
 manifest = <|
   "generatedBy" -> "scripts/generate-completions.wl",
   "wolframVersion" -> $Version,
-  "sources" -> <|
-    "Kernel/ArgumentTypes.wl" -> hash[typesFile],
-    "Kernel/CompletionData.wl" -> hash[dataFile],
-    "Kernel/init.wl" -> hash[packageFile]
-  |>
+  "sources" -> sourceHashes
 |>;
 Export[manifestFile, manifest, "JSON"];
 Print["Wrote ", manifestFile];

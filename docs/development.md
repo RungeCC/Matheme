@@ -77,7 +77,7 @@ The paclet uses `Apache-2.0` for Matheme's own code and `LicenseRef-MathLink` fo
 
 When the source hash recorded in `tables.json` differs from the current Wolfram sources, a normal build regenerates the snapshot and checks its hash again before Cargo compilation. If regeneration is disabled with `--no-wolfram`, unavailable because `wolframscript` is missing, or leaves a mismatched hash, the build fails. The pre-push hook refreshes and commits the snapshot.
 
-CI uses `--no-wolfram` to skip kernel calls and read the completion table from `.github/pregenerated/`. It checks the manifest hashes for `Kernel/ArgumentTypes.wl`, `Kernel/CompletionData.wl`, and `Kernel/init.wl`. Regenerate the completion table locally with `nu scripts/precompile-completions.nu` after changing public symbols, options, or the Rust argument schema. The pre-push hook also regenerates and commits it. All builds package the `.paclet` as a ZIP using `scripts/pack-paclet.py`.
+CI uses `--no-wolfram` to skip kernel calls and read the completion table from `.github/pregenerated/`. After generating the Rust option schema, CI checks the exact file list and SHA-256 hashes for all `.wl` sources under `Kernel/` and for `scripts/generate-completions.wl`. Regenerate the completion table locally with `nu scripts/precompile-completions.nu` after changing any of those inputs. The pre-push hook also regenerates and commits it. All builds package the `.paclet` as a ZIP using `scripts/pack-paclet.py`.
 
 ## 4. Testing and Validation
 

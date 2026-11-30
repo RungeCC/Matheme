@@ -106,24 +106,6 @@ pub(crate) fn matrix_padding_spacer(node: &Node) -> bool {
     consts::INVISIBLE_SPACERS.contains(&s) || consts::MATRIX_PADDING_SPACERS.contains(&s)
 }
 
-fn ends_with_bare_script_after(s: &str, markers: &[char]) -> bool {
-    let Some(tail) = s.split_whitespace().last() else {
-        return false;
-    };
-    let Some(script) = tail.rfind(markers).map(|pos| &tail[pos + 1..]) else {
-        return false;
-    };
-    !script.is_empty() && script.chars().all(|c| c.is_ascii_alphanumeric())
-}
-
-/// Whether a rendered fragment ends in a bare script (`f_y`, `x^2`, ...).
-/// Typst binds such a tail to a following prime or group, so that neighbor
-/// must be separated (or the script must be braced instead).
-/// Mirrors `scriptAtEndQ` in `Boxes.wl`.
-pub(super) fn ends_with_bare_script(s: &str) -> bool {
-    ends_with_bare_script_after(s, &['^', '_'])
-}
-
 /// Borrow argument `index` of a box, or report malformed shape. The documented
 /// box grammar fixes each head's arity, so a tree that falls short is
 /// mis-shaped input — not a missing rendering rule. The WL fallback still

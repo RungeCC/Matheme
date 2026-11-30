@@ -4,8 +4,9 @@ use super::consts::{
     DIFFERENTIAL, INTEGRAL, INVISIBLE_BASES, PIECEWISE_MARK, TIGHT_CALL_SUFFIXES,
     UNARY_CONTEXT_TOKENS,
 };
+use super::scripts::ends_with_bare_script;
 use super::text::{is_number_string, map_char};
-use super::{Converter, Ctx, arg, ends_with_bare_script, node_list};
+use super::{Converter, Ctx, arg, node_list};
 use crate::ast::Node;
 use crate::error::Unsupported;
 use crate::head::Head;

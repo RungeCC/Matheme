@@ -2,8 +2,21 @@
 	"generatedBy":"scripts\/generate-completions.wl",
 	"wolframVersion":"15.0.1 for Microsoft Windows (64-bit) (July 2, 2026)",
 	"sources":{
-		"Kernel\/ArgumentTypes.wl":"aa21e66a567ecc1ee21eb7a1607774671740a6533d7b01334e4485f52a4ae3e0",
+		"Kernel\/ArgumentTypes.wl":"971edfcfd6969c62a009f03975fd1a63adf425ce910a58405ab7d7069054abd6",
+		"Kernel\/Compile.wl":"a52f6cd366e2d2d24ba1cc042ed8e91c7a70c6a7ddff7e046a0fce84658c8328",
 		"Kernel\/CompletionData.wl":"d14536270c0c0186c71b1d665d91b8168e9408f90dbfe46d74d7e5965d06f171",
-		"Kernel\/init.wl":"40c0d4790587607aa74ed014cf3040e4892cb467d919fd9f238ca215d51b07c3"
+		"Kernel\/Completions.wl":"4554fa141ec69582d6338f322ca346935f4a15f4dd83b920b245a5e981bc5ae5",
+		"Kernel\/Core.wl":"52f3fcae29d05dd811962c10cfa48838ceed2dffda6b56fc4ce93521e9a14d98",
+		"Kernel\/Errors.wl":"dfc4bf8b34013a177054b15b5c64c24e427e53d0055dbb1c0ac86d314b444125",
+		"Kernel\/Finalize.wl":"ca094571385fe06d6cf9832b300b44b4c6fba753de1e0e35c7218b3cc9f7bada",
+		"Kernel\/init.wl":"40c0d4790587607aa74ed014cf3040e4892cb467d919fd9f238ca215d51b07c3",
+		"Kernel\/Matheme.wl":"9fe68e0c2733a7389647afe68092ce599da50b6b2f43664f9560cd6be4ae5566",
+		"Kernel\/TypstForm\/Boxes.wl":"4008a0ad9d790f05f334ec8547b1351ba9e701c0f5110aee18494b4d5d3b1265",
+		"Kernel\/TypstForm\/Characters.wl":"cc419918f8ba5dff3b797052fa8fb8792ca81e03f0e80c60f2e95f4b3414cfe4",
+		"Kernel\/TypstForm\/Config.wl":"8468c029233a11f4dc44896d83c09ad6696370d61650d101a274e968f3229cff",
+		"Kernel\/TypstForm\/NativeCapabilities.wl":"031e58cf52a4bced1a61fbc4c602f2bae3e1fd0d0741d2a014bcaae423f4551f",
+		"Kernel\/TypstForm\/Templates.wl":"d823d646bbb8d59d69c37cebfa0d9fb1fa96068e36d516dfd67510c363f0a7af",
+		"Kernel\/TypstForm.wl":"8ea54a6396dad841a72ce8d4c0991b6c72661c223950ad908a06fa1626674548",
+		"scripts\/generate-completions.wl":"4d97b9cbae8048f4766b2e340ae5c2405d16386b7bff3824f13dfc63f4b784d3"
 	}
 }

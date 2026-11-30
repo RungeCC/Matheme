@@ -90,7 +90,10 @@ $compileOptionDefaults = {
 };
 Options[MathemeCompile] = $compileOptionDefaults;
 Options[MathemeToGraphics] = $compileOptionDefaults /. ("Format" -> "PDF") -> ("Format" -> "Graphics");
-$compileOptionNames = Append[DeleteCases[Keys[$argumentTypes["compile"]], "Source"], "TypstTemplate"];
+$compileOptionNames = Append[
+  DeleteCases[Keys[$argumentTypes["compile"]], "Source" | "SvgForGraphics"],
+  "TypstTemplate"
+];
 
 validateOutputOptions[args_Association, api_Symbol] := Module[
   {format = ToLowerCase[args["Format"]], filtered = !MatchQ[args["Pages"], All | Automatic]},
@@ -135,6 +138,9 @@ compileChecked[api_Symbol, source_, raw_List] := Module[
     Automatic :> If[Head[source] === TypstForm, "Equation", None]];
   rendered = applyTemplate[template, compileSource[source]];
   If[!StringQ[rendered], raiseCallError["\"TypstTemplate\" must produce a string."]];
+  If[api === MathemeToGraphics && ToLowerCase[args["Format"]] === "svg",
+    AssociateTo[args, "SvgForGraphics" -> True]
+  ];
   callUnchecked["compile", Append[KeyDrop[args, "TypstTemplate"], "Source" -> rendered]]
 ];
 

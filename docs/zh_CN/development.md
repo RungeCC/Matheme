@@ -77,7 +77,7 @@ Paclet 中的 Matheme 自有代码采用 `Apache-2.0`，随包提供的 WSTP 库
 
 `tables.json` 记录的源哈希与当前 Wolfram 源文件不一致时，普通构建会重新生成快照，并在 Cargo 编译前再次核对哈希。若使用了 `--no-wolfram`、找不到 `wolframscript`，或重新生成后哈希仍不匹配，构建会失败。pre-push hook 会刷新并提交快照。
 
-CI 通过 `--no-wolfram` 跳过内核调用，从 `.github/pregenerated/` 读取补全表，并核对清单中 `Kernel/ArgumentTypes.wl`、`Kernel/CompletionData.wl` 和 `Kernel/init.wl` 的哈希。修改公开符号、选项或 Rust 参数模式后，请在本地运行 `nu scripts/precompile-completions.nu` 重新生成补全表。pre-push hook 也会重新生成并提交补全表。所有构建都用 `scripts/pack-paclet.py` 将 `.paclet` 打包成 ZIP。
+CI 通过 `--no-wolfram` 跳过内核调用，从 `.github/pregenerated/` 读取补全表。生成 Rust 参数模式后，CI 会核对 `Kernel/` 下所有 `.wl` 源文件及 `scripts/generate-completions.wl` 的完整文件列表和 SHA-256 哈希。修改其中任何输入后，请在本地运行 `nu scripts/precompile-completions.nu` 重新生成补全表。pre-push hook 也会重新生成并提交补全表。所有构建都用 `scripts/pack-paclet.py` 将 `.paclet` 打包成 ZIP。
 
 ## 4. 测试与校验
 

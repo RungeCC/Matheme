@@ -38,11 +38,11 @@ Wolfram 侧全部代码在 `Kernel/`，采用 Wolfram 结构化包格式（SPF�
 5. `compileSource` 把 `TypstForm[...]` 转成字符串；`applyTemplate` 套用模板（完全展开后必须是字符串）；
 6. `callUnchecked` 调用共享库，返回 Association 或抛出 ErrorTools `Failure`。
 
-两个公开入口都有最后的 `___` 兜底 downvalue：参数形状不合法时返回 `MathemeCallError`，调用不会保持未求值。`Compile.wl` 的 `toGraphics` 优先使用 Rust 生成的原生矢量帧，否则导入 `"SVG"` / `"PDF"` 结果；SVG 单位与后端矢量边界由 Rust 提供，导入页的 `PlotRange` / `ImageSize` 在 WL 侧归一化。
+两个公开入口都有最后的 `___` 兜底 downvalue：参数形状不合法时返回 `MathemeCallError`，调用不会保持未求值。`Compile.wl` 的 `toGraphics` 优先使用 Rust 生成的原生矢量帧，否则导入 `"SVG"` 或 `"PDF"` 结果。Rust 桥接层只为 Wolfram 导入调整 SVG 视口尺寸，导入页的 `PlotRange` 和 `ImageSize` 由 WL 归一化。
 
 ## 3. 错误处理（`Errors.wl`）
 
-WL 层采用与 Morphe 的 `Error.wl` 相同的 ErrorTools 模型：私有代码抛出 `Failure`，公开入口用 `Handle[_Failure]` 捕获。所有失败都由 `makeFailureTemplate` 构造，标签、消息参数与元数据集中声明；`releaseFailure` 生成值，`raiseFailure` 抛出，`wrapRaisedWith` 附加上下文。当前安装的 ErrorTools V1 没有 `FailureTemplate` API，因此这层薄封装基于 `CreateFailure` / `Raise` / `Handle` 在本地实现。
+WL 层采用与 Morphe 的 `Error.wl` 相同的 ErrorTools 模型：私有代码抛出 `Failure`，公开入口用 `Handle[_Failure]` 捕获。所有失败都由 `makeFailureTemplate` 构造，标签、消息参数与元数据集中声明。`releaseFailure` 生成值，`raiseFailure` 抛出该值。库错误通过这一层把消息模板和参数直接传给 `CreateFailure`。ErrorTools V1 缺少 `FailureTemplate` API，因此 Matheme 通过 `CreateFailure`、`Raise` 和 `Handle` 实现模板层。
 
 三种结果通道严格区分：非法输入变成 `Failure`；后端 warning 经 `issueWarning` 发为 `MathemeDiagnostic::warning` 消息；hint 只保留在 `Diagnostics` / `FormattedCell`。`Quiet` 仅用于预期的环境缺失（库不存在、清理时的卸载、可能不存在的 FrontEnd API），且已知消息名时只压制那一条。
 

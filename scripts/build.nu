@@ -132,6 +132,39 @@ def main [
     ^cargo build --release -p matheme ...$target_flags ...$job_flags
     ^cargo run --quiet --release -p matheme --bin matheme-option-schema ...$job_flags
 
+    let completion_table = if $no_wolfram {
+        # CI has no activated kernel: consume the table produced locally by
+        # `nu scripts/precompile-completions.nu` (the pre-push hook keeps it
+        # fresh). Check the full source set after regenerating the schema.
+        let manifest_file = ($PREGENERATED | path join "specialArgFunctions.manifest.json")
+        let table_file = ($PREGENERATED | path join "specialArgFunctions.tr")
+        if not ($manifest_file | path exists) or not ($table_file | path exists) {
+            print --stderr $"missing pregenerated completions under ($PREGENERATED)"
+            exit 1
+        }
+        let manifest = (open $manifest_file)
+        let sources = (glob --no-dir "Kernel/**/*.wl"
+            | each {|file| $file | path relative-to $ROOT | str replace --all '\' '/' }
+            | append "scripts/generate-completions.wl")
+        if (($manifest.sources | columns | sort) != ($sources | sort)) {
+            print --stderr "pregenerated completions are stale: the source file list changed."
+            print --stderr "Regenerate with: nu scripts/precompile-completions.nu"
+            exit 1
+        }
+        for rel in $sources {
+            let recorded = ($manifest.sources | get --optional $rel)
+            let actual = (open --raw ($ROOT | path join $rel) | hash sha256)
+            if ($recorded != $actual) {
+                print --stderr $"pregenerated completions are stale: ($rel) changed."
+                print --stderr "Regenerate with: nu scripts/precompile-completions.nu"
+                exit 1
+            }
+        }
+        $table_file
+    } else {
+        null
+    }
+
     let paclet_dir = ($ROOT | path join "output" "Matheme")
     let lib_dir = ($paclet_dir | path join "LibraryResources" $platform.system_id)
 
@@ -140,32 +173,10 @@ def main [
     }
     mkdir $lib_dir
 
-    # FrontEnd completions are written straight into the assembled paclet.
-    # They come from the loaded package, the generated ArgumentTypes.wl, and
-    # the WL-only positional data in CompletionData.wl.
     if $no_wolfram {
-        # CI has no activated kernel: consume the table produced locally by
-        # `nu scripts/precompile-completions.nu` (the pre-push hook keeps it
-        # fresh), after checking it still matches the sources it derives from.
-        let manifest_file = ($PREGENERATED | path join "specialArgFunctions.manifest.json")
-        let table_file = ($PREGENERATED | path join "specialArgFunctions.tr")
-        if not ($manifest_file | path exists) or not ($table_file | path exists) {
-            print --stderr $"missing pregenerated completions under ($PREGENERATED)"
-            exit 1
-        }
-        let manifest = (open $manifest_file)
-        for rel in ["Kernel/ArgumentTypes.wl" "Kernel/CompletionData.wl" "Kernel/init.wl"] {
-            let recorded = ($manifest.sources | get $rel)
-            let actual = (open --raw ($ROOT | path join $rel) | hash sha256)
-            if ($recorded != $actual) {
-                print --stderr $"pregenerated completions are stale: ($rel) changed."
-                print --stderr "Regenerate with: nu scripts/precompile-completions.nu"
-                exit 1
-            }
-        }
         let completions_dir = ($paclet_dir | path join "AutoCompletionData")
         mkdir $completions_dir
-        cp $table_file ($completions_dir | path join "specialArgFunctions.tr")
+        cp $completion_table ($completions_dir | path join "specialArgFunctions.tr")
     } else {
         if (which wolframscript | is-empty) {
             print --stderr "wolframscript is required to generate specialArgFunctions.tr."
