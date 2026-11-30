@@ -26,12 +26,22 @@ $libraryFileName = Switch[$OperatingSystem,
   _, "matheme.so"
 ];
 
-$library = With[{found = FindLibrary["matheme"]},
-  If[TrueQ[found =!= $Failed],
-    found,
-    FileNameJoin[{DirectoryName[$InputFileName, 2], "LibraryResources",
-      $SystemID, $libraryFileName}]
-  ]
+(* Installed paclets keep LibraryResources next to Kernel/. Source-tree calls
+   load Kernel/Matheme.wl directly and use the assembled paclet under output/,
+   so the build output is an explicit second candidate instead of relying on a
+   LibraryResources directory at the repository root. *)
+$libraryRoot = DirectoryName[$InputFileName, 2];
+$library = First[
+  Select[
+    {
+      FindLibrary["matheme"],
+      FileNameJoin[{$libraryRoot, "LibraryResources", $SystemID, $libraryFileName}],
+      FileNameJoin[{$libraryRoot, "output", "Matheme", "LibraryResources",
+        $SystemID, $libraryFileName}]
+    },
+    StringQ[#] && FileExistsQ[#] &
+  ],
+  FileNameJoin[{$libraryRoot, "LibraryResources", $SystemID, $libraryFileName}]
 ];
 
 (* One exported LinkObject LibraryFunction handles all actions. Load lazily so
