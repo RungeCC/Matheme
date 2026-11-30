@@ -404,6 +404,8 @@ formatPiecewiseBox[grid_List] := Module[{rows},
 
 wolframColorToTypst[c : (_RGBColor | _GrayLevel | _Hue | _CMYKColor | _XYZColor | _LABColor | _LCHColor | _LUVColor)] := Module[
   {rgb, comps, r, g, b, a},
+  (* An unsupported color head is a conversion fallback, not a call error:
+     ColorConvert is allowed to fail and the caller returns None below. *)
   rgb = Quiet[ColorConvert[c, "RGB"]];
   If[Head[rgb] =!= RGBColor, Return[None, Module]];
   comps = List @@ rgb;

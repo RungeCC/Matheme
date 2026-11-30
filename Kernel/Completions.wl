@@ -21,10 +21,10 @@
    FE`Evaluate forwards its argument to the FrontEnd process, so every rule
    must contain literal strings/lists; With injects them.  Everything is
    best-effort: headless kernels skip the block, a missing .tr file is
-   ignored, and Quiet/Check keeps a missing or changed FrontEnd symbol from
-   breaking Get["Runge`Matheme`"]. *)
+   ignored, and a changed FrontEnd symbol cannot break Get["Runge`Matheme`"].
+   A broken .tr file is reported as a warning, not silently discarded. *)
 
-If[TrueQ[$Notebooks] || MatchQ[Quiet[$FrontEnd], _FrontEndObject],
+If[TrueQ[$Notebooks] || MatchQ[$FrontEnd, _FrontEndObject],
 
   With[
     {
@@ -34,11 +34,13 @@ If[TrueQ[$Notebooks] || MatchQ[Quiet[$FrontEnd], _FrontEndObject],
         "specialArgFunctions.tr"}]
     },
     If[FileExistsQ[trFile],
-      With[{rules = Quiet[Check[Get[trFile], {}]]},
+      With[{rules = Check[Get[trFile], {}]},
         If[ListQ[rules],
           Scan[
             Function[rule,
               With[{r = rule},
+                (* The FrontEnd API may be renamed between versions; a failed
+                   registration is harmless and must not abort package load. *)
                 Quiet @ Check[
                   FE`Evaluate[FEPrivate`AddSpecialArgCompletion[r]],
                   $Failed
@@ -46,7 +48,9 @@ If[TrueQ[$Notebooks] || MatchQ[Quiet[$FrontEnd], _FrontEndObject],
               ]
             ],
             rules
-          ]
+          ],
+          Message[Runge`Matheme`MathemeDiagnostic::warning, "Completions",
+            "Could not read the generated completion table."]
         ]
       ]
     ]

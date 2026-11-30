@@ -137,6 +137,8 @@ convertBuiltinTemplate["NumericalApproximation", {disp_, ___}, _] :=
 
 (* Fallback: expand via Wolfram's TemplateBoxToDisplayBoxes *)
 convertBuiltinTemplate[_, _, tbox_TemplateBox] := Module[{expanded},
+  (* Expected fallback: TemplateBox values without a display rule silently
+     fail to expand; handleUnsupportedBox below reports the conversion. *)
   expanded = Quiet[BoxForm`TemplateBoxToDisplayBoxes[tbox]];
   If[expanded === tbox || Head[expanded] === BoxForm`TemplateBoxToDisplayBoxes,
     handleUnsupportedBox[tbox],

@@ -17,10 +17,16 @@ Begin["`TypstForm`"];
    inside the TypstForm context so the symbols match the functions below. *)
 $typstNativeConfigVersion = 0;
 $typstNativeOptionSchema = <||>;
-Quiet[Check[
-  Get[FileNameJoin[{DirectoryName[$InputFileName], "TypstForm", "NativeCapabilities.wl"}]],
-  Null
-]];
+With[{capFile = FileNameJoin[{DirectoryName[$InputFileName], "TypstForm", "NativeCapabilities.wl"}]},
+  If[FileExistsQ[capFile],
+    Check[Get[capFile], $typstNativeOptionSchema = <||>],
+    $typstNativeOptionSchema = <||>
+  ];
+  If[$typstNativeOptionSchema === <||>,
+    issueWarning["TypstForm",
+      "Generated native capability table is missing; native fast path is disabled."]
+  ]
+];
 
 (* ------------------------------------------------------------------------ *)
 (* TypstRaw & BoxWrapper integration with MakeBoxes                         *)
@@ -63,7 +69,7 @@ tryMakeTypst[HoldComplete[e_]] := Module[{res, conv},
   res
 ];
 
-symbolHasMakeTypstQ[sym_Symbol] := Quiet[UpValues[sym] =!= {}];
+symbolHasMakeTypstQ[sym_Symbol] := UpValues[sym] =!= {};
 symbolHasMakeTypstQ[_] := False;
 
 exprMayHaveMakeTypstQ[HoldComplete[sym_Symbol]] := symbolHasMakeTypstQ[sym];
@@ -118,7 +124,7 @@ preprocessChildren[h : HoldComplete[e_], rules_List, depth_] :=
 
 (* Fast check whether an expression contains any symbol with UpValues *)
 containsUpValueSymbolQ[h_HoldComplete] :=
-  !FreeQ[h, s_Symbol /; Quiet[UpValues[s] =!= {}]];
+  !FreeQ[h, s_Symbol /; UpValues[s] =!= {}];
 
 makeBoxesPreprocessed[expr_, form_, rules_List] := Module[{held},
   held = HoldComplete[expr];
@@ -255,11 +261,12 @@ convertBoxNative[boxes_] := Module[{patch, detail, res, stage, field, reason},
     Return[nativeFallback[boxes, "Config", "Unsupported", Lookup[detail, "Field", "Config"],
       Lookup[detail, "Reason", "config cannot be claimed"]]]
   ];
-  res = Quiet[Check[
+  (* callFunction already returns Failures; Check only guards stray messages. *)
+  res = Check[
     Runge`Matheme`Private`callFunction[
       "boxesToTypst", <|"Boxes" -> boxes, "Config" -> patch|>],
     $Failed
-  ]];
+  ];
   (* A non-association result is a call/transport failure, not a rejection by
      the converter; supply its details once instead of branching per field. *)
   detail = If[AssociationQ[res], res,

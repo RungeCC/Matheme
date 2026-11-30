@@ -1,18 +1,8 @@
 (* ::Package:: *)
 
-(* Core WSTP bridge, library lifecycle, error handling, and diagnostics.
-   Loaded inside Runge`Matheme`Private` by Kernel/Matheme.wl. *)
-
-(* Register the four failure tags once, when the package is loaded. *)
-Scan[CreateErrorType[#, {}] &,
-  {MathemeLibraryError, MathemeCallError, MathemeCompileError, MathemeInternalError}];
-
-$errorTags = <|
-  "Library" -> MathemeLibraryError,
-  "Call" -> MathemeCallError,
-  "Compile" -> MathemeCompileError,
-  "Internal" -> MathemeInternalError
-|>;
+(* Core WSTP bridge, library lifecycle, and diagnostics.
+   Loaded inside Runge`Matheme`Private` by Kernel/Matheme.wl. Failure tags,
+   templates, and warning emission live in Errors.wl, which is loaded first. *)
 
 $displayNames = <|
   "compile" -> "MathemeCompile",
@@ -30,15 +20,13 @@ $displayNames = <|
   "close" -> "MathemeClose"
 |>;
 
-MathemeDiagnostic::warning = "Matheme `1`: `2`";
-
 $libraryFileName = Switch[$OperatingSystem,
   "Windows", "matheme.dll",
   "MacOSX", "matheme.dylib",
   _, "matheme.so"
 ];
 
-$library = With[{found = Quiet[FindLibrary["matheme"]]},
+$library = With[{found = FindLibrary["matheme"]},
   If[TrueQ[found =!= $Failed],
     found,
     FileNameJoin[{DirectoryName[$InputFileName, 2], "LibraryResources",
@@ -53,28 +41,18 @@ $call = Null;
 loadFunctions[] := Module[{fn},
   If[Head[$call] === LibraryFunction,
     True,
-    fn = LibraryFunctionLoad[$library, "matheme_call", LinkObject, LinkObject];
+    (* A missing DLL is reported as a Failure by callUnchecked, not as a raw
+       LibraryFunction message. Other load errors are left visible. *)
+    fn = Quiet[
+      LibraryFunctionLoad[$library, "matheme_call", LinkObject, LinkObject],
+      LibraryFunction::noopen
+    ];
     If[Head[fn] === LibraryFunction,
       $call = fn;
       True,
       False
     ]
   ]
-];
-
-makeCallFailure[template_String, params_Association : <||>] :=
-  CreateFailure[MathemeCallError, <|
-    "MessageTemplate" -> template,
-    "MessageParameters" -> params,
-    "ErrorKind" -> "Call"
-  |>];
-
-raiseCallError[template_String, params_Association : <||>] := With[{t = MathemeCallError},
-  Raise[t, <|
-    "MessageTemplate" -> template,
-    "MessageParameters" -> params,
-    "ErrorKind" -> "Call"
-  |>]
 ];
 
 optionName[name_String] := name;
@@ -121,90 +99,57 @@ diagnosticText[diag_Association] := With[
 issueDiagnostics[name_, diagnostics_] := Scan[
   Function[diag,
     If[AssociationQ[diag] && Lookup[diag, "Severity", None] === "Warning",
-      Message[MathemeDiagnostic::warning, Lookup[$displayNames, name, name],
-        diagnosticText[diag]]]
+      issueWarning[Lookup[$displayNames, name, name], diagnosticText[diag]]]
   ],
   diagnostics
 ];
 
-(* Mathematica's FrontEnd uses narrow math glyphs for Unicode box-drawing
-   characters even in monospace Code cells, misaligning snippet borders and
-   caret markers. Normalize diagnostic borders to ASCII and wrap non-empty
-   reports in a Code-styled Cell so Notebook alignment stays exact. *)
-normalizeDiagnosticBorders[text_String] := Module[{lines},
-  lines = StringSplit[text, "\n", All];
-  lines = Map[
-    Function[line,
-      With[{step = StringReplace[line, {
-        StartOfString ~~ ws : WhitespaceCharacter ... ~~ "\:250c\:2500" :> ws <> "-->",
-        StartOfString ~~ ws : (WhitespaceCharacter ... ~~ (DigitCharacter ... ~~ WhitespaceCharacter ...)) ~~ "\:2502" :> ws <> "|",
-        StartOfString ~~ ws : WhitespaceCharacter ... ~~ "\:00b7" :> ws <> "."
-      }]},
-        If[StringMatchQ[step, WhitespaceCharacter ... ~~ "|" ~~ ("\:256d" | "\:2570" | "\:2500" | "^" | "-" | "'" | WhitespaceCharacter) ...],
-          StringReplace[step, {"\:256d" -> "/", "\:2570" -> "\\", "\:2500" -> "-"}],
-          step
-        ]
-      ]
-    ],
-    lines
-  ];
-  StringTrim[StringRiffle[lines, "\n"]]
-];
-
+(* The backend now emits ASCII snippet borders so FrontEnd monospace Code
+   cells stay aligned; the WL layer only wraps the report in a cell. *)
 formatDiagnosticCell[""] := "";
-formatDiagnosticCell[text_String] := With[{formatted = normalizeDiagnosticBorders[text]},
-  If[formatted === "",
+formatDiagnosticCell[text_String] :=
+  If[StringTrim[text] === "",
     "",
-    DisplayForm[Cell[formatted, "Code",
+    DisplayForm[Cell[text, "Code",
       CellFrame -> 0.5,
       CellFrameColor -> GrayLevel[0.5, 0.25],
       CellFrameMargins -> {{10, 10}, {8, 8}}
     ]]
-  ]
-];
+  ];
 formatDiagnosticCell[other_] := other;
 
-failureDetails[name_, result_] := Module[{report = Lookup[result, "DiagnosticReport", None], base},
-  base = <|
-    "MessageTemplate" -> "Matheme `Operation` failed: `Detail`",
-    "MessageParameters" -> <|
-      "Operation" -> Lookup[$displayNames, name, name],
-      "Detail" -> Lookup[result, "Message", "unknown error"]
-    |>,
+(* Extra fields attached to a backend Failure by its template. *)
+backendFailureExtras[name_, result_] := Module[{report = Lookup[result, "DiagnosticReport", None], extra},
+  extra = <|
     "Message" -> Lookup[result, "Message", "unknown error"],
     "Operation" -> Lookup[$displayNames, name, name],
     "ErrorKind" -> Lookup[result, "ErrorKind", "Library"],
     "Diagnostics" -> Lookup[result, "Diagnostics", {}]
   |>;
   If[StringQ[report] && StringTrim[report] =!= "",
-    Append[base, "FormattedCell" -> formatDiagnosticCell[report]],
-    base
+    Append[extra, "FormattedCell" -> formatDiagnosticCell[report]],
+    extra
   ]
 ];
 
-callUnchecked[name_String, arguments_Association] := Module[{result, tag, report, dropped},
+callUnchecked[name_String, arguments_Association] := Module[{result, report, dropped},
   If[!loadFunctions[],
-    With[{t = MathemeLibraryError},
-      Raise[t, <|
-        "MessageTemplate" -> "Could not load the matheme library: `Library`.",
-        "MessageParameters" -> <|"Library" -> $library|>
-      |>]]
+    raiseLibraryError["Could not load the matheme library: `Library`.",
+      <|"Library" -> $library|>]
   ];
   result = $call[<|"Action" -> name, "Arguments" -> arguments|>];
   If[!AssociationQ[result],
-    (* A transport failure can leave the cached LibraryFunction unusable. *)
+    (* A transport failure can leave the cached LibraryFunction unusable.
+       Cleanup is best effort; the transport error is reported as a Failure. *)
     If[Head[$call] === LibraryFunction, Quiet[LibraryFunctionUnload[$call]]; $call = Null];
-    With[{t = MathemeLibraryError},
-      Raise[t, <|
-        "MessageTemplate" -> "The matheme library returned an unexpected result for `Operation`.",
-        "MessageParameters" -> <|"Operation" -> Lookup[$displayNames, name, name]|>,
-        "Result" -> result
-      |>]]
+    raiseLibraryError["The matheme library returned an unexpected result for `Operation`.",
+      <|"Operation" -> Lookup[$displayNames, name, name]|>,
+      <|"Result" -> result|>]
   ];
   issueDiagnostics[name, Lookup[result, "Diagnostics", {}]];
   If[Lookup[result, "Status", "Error"] =!= "Success",
-    tag = Lookup[$errorTags, Lookup[result, "ErrorKind", "Library"], MathemeLibraryError];
-    With[{t = tag, details = failureDetails[name, result]}, Raise[t, details]]
+    raiseBackendError[name, Lookup[result, "Message", "unknown error"],
+      Lookup[result, "ErrorKind", "Library"], backendFailureExtras[name, result]]
   ];
   report = Lookup[result, "DiagnosticReport", None];
   dropped = KeyDrop[result, {"Status", "DiagnosticReport"}];
@@ -229,9 +174,14 @@ checkedArgumentRules[action_String, raw_List] :=
     callUnchecked[action, args]
   ];
 
+(* Close is deliberately best effort: a failure here must not mask the error
+   that caused the shutdown. It is reported as a warning, never swallowed, and
+   only the unload's own expected message is suppressed. *)
 MathemeClose[] := (
   If[Head[$call] === LibraryFunction,
-    Quiet[callFunction["close"]];
+    With[{res = callFunction["close"]},
+      If[FailureQ[res], issueWarning["MathemeClose", res["Message"]]]
+    ];
     Quiet[LibraryFunctionUnload[$call]];
     $call = Null
   ];
