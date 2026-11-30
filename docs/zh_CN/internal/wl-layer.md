@@ -67,3 +67,5 @@ WL 层采用与 Morphe 的 `Error.wl` 相同的 ErrorTools 模型：私有代码
 ## 6. 补全
 
 `scripts/generate-completions.wl` 通过 `Kernel/init.wl` 加载源码包，枚举公开符号，并从 `Options[f]` 或 `$argumentTypes` 读取选项。脚本把 `AutoCompletionData/specialArgFunctions.tr` 直接写入装配后的 paclet。Wolfram 专用的位置参数补全来自 `Kernel/CompletionData.wl`。无内核的 CI 根据[开发说明](../development.md#生成文件)所列源文件核对预生成补全表的清单。
+
+FrontEnd 按参数位置查找字符串补全。对于接受选项规则的函数，生成的条目会跳过位置参数，然后在与支持的选项数量相等的参数位置上重复提供选项名候选。例如，在 `MathemeCompile["1", "TypstTemplate" -> x,` 后输入 `"F"` 会提示 `"Format"`。

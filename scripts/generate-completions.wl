@@ -62,21 +62,23 @@ enumValues[pattern_] := RotateLeft @ DeleteDuplicates @ StringCases[
   "\"" ~~ Shortest[s___] ~~ "\"" :> ToUpperCase[StringTake[s, 1]] <> StringDrop[s, 1]
 ];
 
+optionSpecs[names_List, positions_Integer] := Join[
+  ConstantArray[0, positions],
+  ConstantArray[list[names], Length[names]]
+];
+
 specFor[full_] := Module[{fn = ToExpression[full], name = shortName[full],
-                          action, pattern, specs, argPattern},
+                          action, pattern, argPattern},
   action = Lookup[reverseNames, name, None];
   Which[
     MemberQ[positionalActions, action],
       pattern = First[types[action]];
       {list[enumValues[pattern]]},
     Options[fn] =!= {},
-      specs = {list[First /@ Options[fn]]};
-      argPattern = "ArgumentsPattern" /. SyntaxInformation[fn];
-      If[argPattern =!= {} && !MatchQ[First[argPattern], _OptionsPattern],
-        specs = Prepend[specs, 0]];
-      specs,
+      argPattern = Lookup[Association[SyntaxInformation[fn]], "ArgumentsPattern", {}];
+      optionSpecs[First /@ Options[fn], LengthWhile[argPattern, !MatchQ[#, _OptionsPattern] &]],
     True,
-      {list[Keys[types[action]]]}
+      optionSpecs[Keys[types[action]], 0]
   ]
 ];
 
@@ -97,7 +99,7 @@ header = StringJoin[
   "   PacletInfo.m declares {\"AutoCompletionData\", Root -> \"AutoCompletionData\"},\n",
   "   so the FrontEnd merges this file into its specialArgFunctions table. Each entry is\n",
   "   \"FunctionName\" -> {argSpec1, ...}, with ONE specifier per argument position;\n",
-  "   0 means no special completion. *)\n\n"
+  "   0 means no special completion. Option names fill one slot per supported option. *)\n\n"
 ];
 
 If[!DirectoryQ[outDir],

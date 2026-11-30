@@ -7,11 +7,29 @@
    PacletInfo.m declares {"AutoCompletionData", Root -> "AutoCompletionData"},
    so the FrontEnd merges this file into its specialArgFunctions table. Each entry is
    "FunctionName" -> {argSpec1, ...}, with ONE specifier per argument position;
-   0 means no special completion. *)
+   0 means no special completion. Option names fill one slot per supported option. *)
 
 {
   "BoxesToTypst" -> {
     0,
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
     {"BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"}
   },
 
@@ -21,37 +39,117 @@
 
   "MathemeCompile" -> {
     0,
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
     {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"}
   },
 
   "MathemeQueryFonts" -> {
+    {"Family", "Source", "Resident", "Character", "MaxResults", "Offset"},
+    {"Family", "Source", "Resident", "Character", "MaxResults", "Offset"},
+    {"Family", "Source", "Resident", "Character", "MaxResults", "Offset"},
+    {"Family", "Source", "Resident", "Character", "MaxResults", "Offset"},
+    {"Family", "Source", "Resident", "Character", "MaxResults", "Offset"},
     {"Family", "Source", "Resident", "Character", "MaxResults", "Offset"}
   },
 
   "MathemeQueryPackages" -> {
+    {"Name", "Namespace", "Origin", "Version", "MaxResults", "Offset", "AllowDownloads", "Refresh"},
+    {"Name", "Namespace", "Origin", "Version", "MaxResults", "Offset", "AllowDownloads", "Refresh"},
+    {"Name", "Namespace", "Origin", "Version", "MaxResults", "Offset", "AllowDownloads", "Refresh"},
+    {"Name", "Namespace", "Origin", "Version", "MaxResults", "Offset", "AllowDownloads", "Refresh"},
+    {"Name", "Namespace", "Origin", "Version", "MaxResults", "Offset", "AllowDownloads", "Refresh"},
+    {"Name", "Namespace", "Origin", "Version", "MaxResults", "Offset", "AllowDownloads", "Refresh"},
+    {"Name", "Namespace", "Origin", "Version", "MaxResults", "Offset", "AllowDownloads", "Refresh"},
     {"Name", "Namespace", "Origin", "Version", "MaxResults", "Offset", "AllowDownloads", "Refresh"}
   },
 
   "MathemeToGraphics" -> {
     0,
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
     {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"}
   },
 
   "MathemeToTypst" -> {
     0,
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
     {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"}
   },
 
   "MathemeWarmup" -> {
+    {"Fonts", "Packages", "PackageIndex"},
+    {"Fonts", "Packages", "PackageIndex"},
     {"Fonts", "Packages", "PackageIndex"}
   },
 
   "SetMatheme" -> {
+    {"FontPaths", "SystemFonts", "EmbeddedFonts", "PackagePath", "PackageCache", "Proxy", "Downloads"},
+    {"FontPaths", "SystemFonts", "EmbeddedFonts", "PackagePath", "PackageCache", "Proxy", "Downloads"},
+    {"FontPaths", "SystemFonts", "EmbeddedFonts", "PackagePath", "PackageCache", "Proxy", "Downloads"},
+    {"FontPaths", "SystemFonts", "EmbeddedFonts", "PackagePath", "PackageCache", "Proxy", "Downloads"},
+    {"FontPaths", "SystemFonts", "EmbeddedFonts", "PackagePath", "PackageCache", "Proxy", "Downloads"},
+    {"FontPaths", "SystemFonts", "EmbeddedFonts", "PackagePath", "PackageCache", "Proxy", "Downloads"},
     {"FontPaths", "SystemFonts", "EmbeddedFonts", "PackagePath", "PackageCache", "Proxy", "Downloads"}
   },
 
   "TypstForm" -> {
     0,
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
+    {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"},
     {"Form", "ExpressionRules", "BoxRules", "TemplateRules", "CharacterRules", "OperatorNames", "DelimiterStyle", "FractionStyle", "ConstantStyle", "DifferentialStyle", "TransposeSymbol", "ConjugateStyle", "BlackboardStyle", "ScriptStyle", "MultiLetterStyle", "MatrixDelimiter", "PreserveStyle", "StripContext", "UnknownCharacterHandler", "UnsupportedBoxHandler", "NativeDiagnostics"}
   }
 }

@@ -67,3 +67,5 @@ See [WSTP bridge protocol](bridge.md) for details.
 ## 6. Completions
 
 `scripts/generate-completions.wl` loads the source package through `Kernel/init.wl`, enumerates public symbols, and reads options from `Options[f]` or `$argumentTypes`. It writes `AutoCompletionData/specialArgFunctions.tr` directly into the assembled paclet. Wolfram-specific positional completions come from `Kernel/CompletionData.wl`. Kernel-free CI checks the pregenerated table's manifest against the source files listed in [Development Notes](../development.md#generated-files).
+
+The FrontEnd looks up string completions by argument position. For functions that take option rules, the generated entry skips the positional arguments and repeats the option-name candidates across as many positions as there are supported options. For example, typing `"F"` after `MathemeCompile["1", "TypstTemplate" -> x,` offers `"Format"`.

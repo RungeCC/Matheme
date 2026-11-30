@@ -17,6 +17,6 @@
 		"Kernel\/TypstForm\/NativeCapabilities.wl":"031e58cf52a4bced1a61fbc4c602f2bae3e1fd0d0741d2a014bcaae423f4551f",
 		"Kernel\/TypstForm\/Templates.wl":"d823d646bbb8d59d69c37cebfa0d9fb1fa96068e36d516dfd67510c363f0a7af",
 		"Kernel\/TypstForm.wl":"8ea54a6396dad841a72ce8d4c0991b6c72661c223950ad908a06fa1626674548",
-		"scripts\/generate-completions.wl":"4d97b9cbae8048f4766b2e340ae5c2405d16386b7bff3824f13dfc63f4b784d3"
+		"scripts\/generate-completions.wl":"706a58ef0e73d06ba1b2e9f84e58fda93ec11660293ec4c79a43fa4ce04a1eae"
 	}
 }
