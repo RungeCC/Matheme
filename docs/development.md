@@ -90,7 +90,9 @@ wolframscript -file tests/wolfram/TypstFormTests.wl
 wolframscript -file tests/wolfram/TypstFormNativeParityTests.wl
 ```
 
-Each suite loads `tests/bootstrap.wl`, which loads `Kernel/Matheme.wl` from this checkout. No external `init.m` needs to be loaded first, and a Matheme build installed elsewhere cannot shadow the code under test. Backend suites still need the built DLL under `output/Matheme/LibraryResources/$SystemID/`. `VisualTests.wl` pins `Background`, `NotebookTheme`, and `LightDark` during rasterization so pixel metrics do not depend on the frontend theme.
+Each suite loads `tests/bootstrap.wl`, which loads `Kernel/Matheme.wl` from this checkout. No external `init.m` needs to be loaded first, and a Matheme build installed elsewhere cannot shadow the code under test. Backend suites still need the built DLL under `output/Matheme/LibraryResources/$SystemID/`.
+
+`RenderTests.wl` and `VisualTests.wl` also load `tests/clean-frontend.wl`, which restarts the implicit FrontEnd with a private, empty preferences directory via ``Developer`InstallFrontEnd`` and `-preferencesDirectory`. `Rasterize` and PDF page-image import use the same hidden FrontEnd, so this isolates every rasterized comparison from the caller's notebook theme, background, and FrontEnd settings. No per-call option pinning is needed: plain `Rasterize` calls are deterministic because the FrontEnd itself is clean.
 
 See [`../bench/README.md`](../bench/README.md) for performance-related commands. `cargo test -p matheme-bench` runs the complexity/behavior regression guards, and `cargo bench -p matheme-bench` runs the Criterion benchmarks.
 

@@ -89,7 +89,9 @@ wolframscript -file tests/wolfram/TypstFormTests.wl
 wolframscript -file tests/wolfram/TypstFormNativeParityTests.wl
 ```
 
-每个测试套件都会加载 `tests/bootstrap.wl`，由它从当前 checkout 加载 `Kernel/Matheme.wl`。无需预先加载外部 `init.m`，安装在别处的 Matheme 版本也不会遮蔽被测代码。后端套件仍需要 `output/Matheme/LibraryResources/$SystemID/` 下已构建的 DLL。`VisualTests.wl` 在栅格化时固定 `Background`、`NotebookTheme` 与 `LightDark`，使像素指标不受前端主题影响。
+每个测试套件都会加载 `tests/bootstrap.wl`，由它从当前 checkout 加载 `Kernel/Matheme.wl`。无需预先加载外部 `init.m`，安装在别处的 Matheme 版本也不会遮蔽被测代码。后端套件仍需要 `output/Matheme/LibraryResources/$SystemID/` 下已构建的 DLL。
+
+`RenderTests.wl` 与 `VisualTests.wl` 还会加载 `tests/clean-frontend.wl`，它通过 ``Developer`InstallFrontEnd`` 和 `-preferencesDirectory` 让隐式前端在一个私有的空偏好目录中重启。`Rasterize` 与 PDF 页图导入使用的是同一个隐藏前端，因此所有栅格化比较都与调用者的笔记本主题、背景及前端设置隔离。无需逐次调用固定选项：`Rasterize` 的普通调用本身就是确定性的，因为前端是干净的。
 
 性能相关命令见 [`../bench/README.md`](../bench/README.md)。`cargo test -p matheme-bench` 运行复杂度/行为回归守卫，`cargo bench -p matheme-bench` 运行 Criterion 基准。
 
