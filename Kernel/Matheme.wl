@@ -1,12 +1,14 @@
 (* ::Package:: *)
 
-(* The failure representation follows the convention in
-   Wolfram/ErrorTools: private code raises Failure objects, public functions
-   catch them and return them normally. *)
+(* Package entry point. Failure handling lives in Errors.wl; compilation and
+   vector result handling in Compile.wl; the WSTP bridge in Core.wl. Private
+   code raises Failure objects and public functions return them through
+   Handle[_Failure]. *)
 
 (* A reload must close any open WSTP link / DLL reference first, then drop
    both public and private symbols before re-defining them. *)
 If[MemberQ[$Packages, "Runge`Matheme`"],
+  (* Best-effort shutdown: a stale link must not prevent reloading. *)
   Quiet[Runge`Matheme`MathemeClose[]];
   Unprotect["Runge`Matheme`*", "Runge`Matheme`Private`*", "Runge`Matheme`Private`TypstForm`*"];
   ClearAll["Runge`Matheme`*", "Runge`Matheme`Private`*", "Runge`Matheme`Private`TypstForm`*"]
@@ -24,7 +26,7 @@ TypstTemplate::usage = "TypstTemplate[body] is a Typst source template with tiny
 MakeTypst::usage = "MakeTypst[expr] (or MakeTypst[expr, conv]) is an extensible UpValue formatting hook checked by TypstForm and MathemeToTypst before boxing expr.";
 MathemeVersion::usage = "MathemeVersion[] returns version metadata for Matheme, Typst, LibraryLink, and WSTP.";
 SetMatheme::usage = "SetMatheme[] returns the active compiler settings Association. SetMatheme[key -> val, ...] updates process-wide settings (Null resets a field) and returns <|\"Changed\" -> ..., \"Settings\" -> ...|>.";
-ResetMatheme::usage = "ResetMatheme[] restores user settings to defaults and returns <|\"Changed\" -> ..., \"Settings\" -> ...|>.";
+ResetMatheme::usage = "ResetMatheme[] restores user settings to defaults and returns <|\"Changed\" -> ..., \"Settings\" -> ...|>";
 MathemeReloadFonts::usage = "MathemeReloadFonts[] rescans configured font sources and returns face counts.";
 MathemeReloadPackages::usage = "MathemeReloadPackages[] rebuilds the package loader and clears the cached Universe index.";
 MathemeWarmup::usage = "MathemeWarmup[opts] eagerly initializes \"Fonts\", \"Packages\", and \"PackageIndex\" caches.";
@@ -42,252 +44,12 @@ TypstForm::unspt = "TypstForm of `1` is not supported.";
 TypstForm::nativefallback = "Native TypstForm path unavailable (`1` `2` at `3`): `4`; using the WL renderer.";
 TypstForm::unkchar = "Unmapped Wolfram private-use character `1` (`2`) encountered in TypstForm; falling back to text literal.";
 
-$TypstTemplates::usage = "Builtins typst templates";
-
 Begin["`Private`"];
 
-(* Core WSTP bridge, library lifecycle, diagnostics, and MathemeClose. *)
+Get[FileNameJoin[{DirectoryName[$InputFileName], "Errors.wl"}]];
 Get[FileNameJoin[{DirectoryName[$InputFileName], "Core.wl"}]];
 Get[FileNameJoin[{DirectoryName[$InputFileName], "ArgumentTypes.wl"}]];
-
-(* ------------------------------------------------------------------------ *)
-(* Templates                                                                *)
-(* ------------------------------------------------------------------------ *)
-
-makeMiTeXTemplate[fnName_String] := TemplateObject[{
-    "#set page(width: auto, height: auto, margin: 0pt, fill: none)\n",
-    "#import \"@preview/mitex:0.2.7\": " <> fnName <> "\n",
-    "#" <> fnName <> "(\"", TemplateSlot[1], "\")"},
-  CombinerFunction -> StringJoin,
-  InsertionFunction -> (StringReplace[TextString[#], {"\\" -> "\\\\", "\"" -> "\\\""}] &),
-  MetaInformation -> <| |>
-];
-
-$TypstTemplates = <|
-  "Equation" -> StringTemplate["#set page(width: auto, height: auto, margin: 0pt, fill: none)\n$ `` $"],
-  "InlineEquation" -> StringTemplate["#set page(width: auto, height: auto, margin: 0pt, fill: none)\n$``$"],
-  "Text" -> StringTemplate["#set page(width: auto, height: auto, margin: 0pt, fill: none)\n``"],
-  "MiTeXEquation" -> makeMiTeXTemplate["mitex"],
-  "MiTeXInlineEquation" -> makeMiTeXTemplate["mi"],
-  "MiTeXText" -> makeMiTeXTemplate["mitext"]
-|>;
-
-raiseUnknownTemplate[name_] := raiseCallError[
-  "Unknown \"TypstTemplate\" `Name`. Available keys: `Keys`.",
-  <|
-    "Name" -> name,
-    "Keys" -> StringRiffle[Keys[$TypstTemplates], ", "]
-  |>
-];
-
-applyTemplate[None, source_String] := source;
-applyTemplate[name_String, source_String] := Module[{template},
-  template = Lookup[$TypstTemplates, name, $Failed];
-  If[template === $Failed, raiseUnknownTemplate[name]];
-  applyTemplate[template, source]
-];
-applyTemplate[template_StringTemplate, source_String] := TemplateApply[template, source];
-applyTemplate[template_TemplateObject, source_String] := TemplateApply[template, source];
-applyTemplate[template_Function, source_String] := template[source];
-applyTemplate[other_, _String] := raiseCallError[
-  "\"TypstTemplate\" must be None, a built-in template name (`Keys`), or a template; got `Type`.",
-  <|
-    "Keys" -> StringRiffle[Keys[$TypstTemplates], ", "],
-    "Type" -> Head[other]
-  |>
-];
-
-(* ------------------------------------------------------------------------ *)
-(* Compilation                                                              *)
-(* ------------------------------------------------------------------------ *)
-
-normalizeTimestamp[dt_DateObject] := Module[{unix, tz},
-  unix = Quiet[UnixTime[dt]];
-  If[!IntegerQ[unix],
-    raiseCallError["Invalid DateObject for \"CreationTimestamp\"."]
-  ];
-  tz = Quiet[DateValue[dt, "TimeZone"]];
-  If[NumericQ[tz], <|"Unix" -> unix, "OffsetMinutes" -> Round[60 * tz]|>, unix]
-];
-normalizeTimestamp[value_] := value;
-
-$compileOptionDefaults = {
-  "Inputs" -> <||>,
-  "BasePath" -> Automatic,
-  "AllowDownloads" -> False,
-  "TypstTemplate" -> Automatic,
-  "Format" -> "PDF",
-  "Pages" -> All,
-  "PDFStandard" -> Automatic,
-  "PDFTags" -> True,
-  "CreationTimestamp" -> Automatic,
-  "Features" -> {},
-  "Evaluate" -> None
-};
-Options[MathemeCompile] = $compileOptionDefaults;
-Options[MathemeToGraphics] = $compileOptionDefaults /. ("Format" -> "PDF") -> ("Format" -> "Graphics");
-$compileOptionNames = Append[DeleteCases[Keys[$argumentTypes["compile"]], "Source"], "TypstTemplate"];
-
-validateOutputOptions[args_Association, api_Symbol] := Module[
-  {format = ToLowerCase[args["Format"]], filtered = !MatchQ[args["Pages"], All | Automatic]},
-  If[api === MathemeToGraphics && format === "html",
-    raiseCallError["MathemeToGraphics requires a vector output format."]
-  ];
-  If[format === "html" && filtered,
-    raiseCallError["\"Pages\" filtering is not supported for HTML output."]
-  ];
-  If[format === "pdf" && filtered && args["PDFTags"],
-    raiseCallError["PDF page filtering requires \"PDFTags\" -> False."]
-  ];
-  If[format =!= "pdf" &&
-      (!MatchQ[args["PDFStandard"], Automatic | None | {}] || !args["PDFTags"]),
-    raiseCallError["\"PDFStandard\" and \"PDFTags\" apply only to PDF output."]
-  ]
-];
-
-compileSource[source_String] := source;
-compileSource[TypstForm[expr_, opts___]] := Module[{rules, names},
-  {rules, names} = checkOptionRules[{opts}, First /@ Options[TypstForm]];
-  names = DeleteDuplicates[names];
-  If[names === {},
-    Runge`Matheme`Private`TypstForm`typstFormToString[expr],
-    Runge`Matheme`Private`TypstForm`typstFormToString[
-      expr, Sequence @@ Thread[names -> OptionValue[TypstForm, rules, names]]]
-  ]
-];
-
-compileChecked[api_Symbol, source_, raw_List] := Module[
-  {rules, args, template, rendered},
-  rules = First[checkOptionRules[raw, $compileOptionNames]];
-  args = AssociationThread[$compileOptionNames, OptionValue[api, rules, $compileOptionNames]];
-  AssociateTo[args, {
-    "BasePath" -> Replace[args["BasePath"], Automatic :> Directory[]],
-    "CreationTimestamp" -> normalizeTimestamp[args["CreationTimestamp"]],
-    "Features" -> Replace[args["Features"], name_String :> {name}]
-  }];
-  checkArgumentTypes["compile", KeyDrop[args, "TypstTemplate"]];
-  validateOutputOptions[args, api];
-  template = Replace[args["TypstTemplate"],
-    Automatic :> If[Head[source] === TypstForm, "Equation", None]];
-  rendered = applyTemplate[template, compileSource[source]];
-  If[!StringQ[rendered], raiseCallError["\"TypstTemplate\" must produce a string."]];
-  callUnchecked["compile", Append[KeyDrop[args, "TypstTemplate"], "Source" -> rendered]]
-];
-
-MathemeCompile[source : (_String | _TypstForm), opts___] :=
-  Handle[_Failure] @ compileChecked[MathemeCompile, source, {opts}];
-
-(* Wolfram's SVG importer converts width/height from pt to px (4/3) when
-   computing PlotRange while keeping path coordinates in viewBox user units.
-   Strip the "pt" suffix on the root <svg> dimensions so PlotRange matches
-   the actual geometry 1:1. *)
-normalizeSvgUnits[svg_String] := StringReplace[svg,
-  StartOfString ~~ head : ("<svg" ~~ Shortest[___] ~~ ">") :>
-    StringReplace[head, {
-      ("width=\"" ~~ w : NumberString ~~ "pt\"") :> ("width=\"" <> w <> "\""),
-      ("height=\"" ~~ h : NumberString ~~ "pt\"") :> ("height=\"" <> h <> "\"")
-    }]
-];
-
-(* Extract numeric {x, y} coordinate bounds from Graphics primitives as a
-   fallback when AbsoluteOptions[_, PlotRange] fails to return a 2x2 matrix. *)
-extractCoordBounds[g_Graphics] := Module[{pts},
-  pts = Cases[First[g], {x_?NumericQ, y_?NumericQ} :> {N[x], N[y]}, Infinity];
-  If[Length[pts] > 0,
-    {MinMax[pts[[All, 1]]], MinMax[pts[[All, 2]]]},
-    None
-  ]
-];
-
-validBoundsQ[pr_] := MatrixQ[pr, NumericQ] && Dimensions[pr] === {2, 2};
-
-(* PDF and SVG importers set PlotRange strictly to the page MediaBox/viewBox,
-   which can clip glyph descenders or italic overhangs when margin is 0pt;
-   switching blindly to PlotRange -> All would add default PlotRangePadding,
-   leave ImageSize stale, and drop fixed page margins (e.g. A4 PDF pages).
-   Unify all formats with "Format" -> "Graphics": take the union of the page
-   box and the actual primitive content bounds via AbsoluteOptions (falling
-   back to explicit coordinate extraction if AbsoluteOptions fails), and set
-   PlotRangePadding -> None, ImagePadding -> None, and exact ImageSize -> {w, h}. *)
-uncropGraphics[g_Graphics] := Module[
-  {opts, origPR, absOpts, absPR, contentPR, boxes, x0, x1, y0, y1, w, h},
-  opts = Association[Rest[List @@ g]];
-  origPR = Lookup[opts, PlotRange, None];
-  absOpts = Check[
-    Quiet[
-      AbsoluteOptions[
-        Graphics[First[g], PlotRange -> All, PlotRangePadding -> None],
-        PlotRange
-      ]
-    ],
-    $Failed
-  ];
-  absPR = If[absOpts === $Failed, None, PlotRange /. absOpts];
-  contentPR = If[validBoundsQ[absPR], absPR, extractCoordBounds[g]];
-  boxes = Select[{origPR, contentPR}, validBoundsQ];
-  If[Length[boxes] > 0,
-    {x0, x1} = MinMax[Flatten[boxes[[All, 1]]]];
-    {y0, y1} = MinMax[Flatten[boxes[[All, 2]]]];
-    w = Max[1., x1 - x0];
-    h = Max[1., y1 - y0];
-    Graphics[
-      First[g],
-      Sequence @@ Normal[Join[opts, <|
-        PlotRange -> {{x0, x1}, {y0, y1}},
-        PlotRangePadding -> None,
-        ImagePadding -> None,
-        ImageSize -> {w, h},
-        AspectRatio -> Automatic
-      |>]]
-    ],
-    Message[
-      MathemeDiagnostic::warning,
-      "MathemeToGraphics",
-      "Could not determine numeric PlotRange bounds; falling back to PlotRange -> All."
-    ];
-    Graphics[
-      First[g],
-      Sequence @@ Normal[Join[opts, <|
-        PlotRange -> All,
-        PlotRangePadding -> None,
-        ImagePadding -> None,
-        AspectRatio -> Automatic
-      |>]]
-    ]
-  ]
-];
-uncropGraphics[other_] := other;
-
-toGraphics[result_] := Module[{pdf, svg, graphics, info},
-  If[FailureQ[result] || !AssociationQ[result],
-    result,
-    graphics = Lookup[result, "Graphics", Null];
-    pdf = Lookup[result, "PDF", Null];
-    svg = Lookup[result, "SVG", Null];
-    info = KeyDrop[result, {"PDF", "SVG", "Graphics"}];
-    Which[
-      ListQ[graphics] && AllTrue[graphics, Head[#] === Graphics &],
-        result,
-      ListQ[svg],
-        graphics = Map[ImportString[normalizeSvgUnits[#], {"SVG", "Graphics"}] &, svg];
-        If[!AllTrue[graphics, Head[#] === Graphics &],
-          raiseCallError["Failed to import SVG output as Graphics."],
-          Join[<|"Graphics" -> Map[uncropGraphics, graphics]|>, info]
-        ],
-      Head[pdf] === ByteArray,
-        graphics = ImportByteArray[pdf, {"PDF", "PageGraphics"}];
-        If[!ListQ[graphics],
-          raiseCallError["Failed to import PDF bytes as Graphics."],
-          Join[<|"Graphics" -> Map[uncropGraphics, graphics]|>, info]
-        ],
-      True,
-        raiseCallError["MathemeToGraphics received an unsupported compilation result format."]
-    ]
-  ]
-];
-
-MathemeToGraphics[source : (_String | _TypstForm), opts___] :=
-  Handle[_Failure] @ toGraphics[compileChecked[MathemeToGraphics, source, {opts}]];
+Get[FileNameJoin[{DirectoryName[$InputFileName], "Compile.wl"}]];
 
 (* ------------------------------------------------------------------------ *)
 (* State, queries, and cache lifecycle                                      *)
