@@ -6,6 +6,7 @@
    shapes, and "PDFImage" via Typst PDF rasterization for features where Wolfram's SVG importer
    itself is broken, such as clip paths and non-zero winding fills). *)
 
+
 BeginPackage["Runge`Matheme`VisualTests`", {"Runge`Matheme`"}];
 
 RunMathemeVisualTests::usage = "RunMathemeVisualTests[opts] runs rasterized visual equivalence tests across offline (and optional network) cases.";
@@ -13,6 +14,20 @@ $VisualTestCases::usage = "$VisualTestCases lists the offline visual equivalence
 $NetworkVisualTestCases::usage = "$NetworkVisualTestCases lists visual equivalence test cases that require package downloads.";
 
 Begin["`Private`"];
+
+(* Rasterize derives defaults such as the page background from the active
+   FrontEnd notebook theme: on a Solarized theme the same Graphics rasterizes
+   with a beige page instead of white, which silently corrupts every pixel
+   metric. Pin theme and background so results never depend on the caller's
+   notebook settings. *)
+$comparisonRasterOptions = {
+  Background -> White,
+  NotebookTheme -> "Wolfram",
+  LightDark -> Light
+};
+
+rasterizeForComparison[expr_, opts___] :=
+  Rasterize[expr, opts, Sequence @@ $comparisonRasterOptions];
 
 compareMetrics[name_String, absNat_Image, absSvg_Image, imgNat_Image, imgSvg_Image, gNat_Graphics, refByteCount_Integer, tNat_Real, tRef_Real] := Module[
   {absDimsNat, absDimsSvg, absSizeDiff, dAbsNat, dAbsSvg, absMae,
@@ -109,9 +124,9 @@ compareVisualCase[name_String, source_, template_ : "Equation", allowDownloads_ 
       With[{label = If[count == 1, name, name <> "-Page" <> IntegerString[idx]]},
         compareMetrics[
           label,
-          Rasterize[gNats[[idx]], ImageResolution -> 144],
+          rasterizeForComparison[gNats[[idx]], ImageResolution -> 144],
           absRefs[[idx]],
-          Rasterize[gNats[[idx]], ImageResolution -> hiDpi],
+          rasterizeForComparison[gNats[[idx]], ImageResolution -> hiDpi],
           hiRefs[[idx]],
           gNats[[idx]],
           ByteCount[pdfBytes],
@@ -140,10 +155,10 @@ compareVisualCase[name_String, source_, template_ : "Equation", allowDownloads_ 
     With[{label = If[count == 1, name, name <> "-Page" <> IntegerString[idx]]},
       compareMetrics[
         label,
-        Rasterize[gNats[[idx]], ImageResolution -> 144],
-        Rasterize[gRefs[[idx]], ImageResolution -> 144],
-        Rasterize[Show[gNats[[idx]], PlotRange -> All, PlotRangePadding -> Scaled[0.02]], ImageSize -> 400],
-        Rasterize[Show[gRefs[[idx]], PlotRange -> All, PlotRangePadding -> Scaled[0.02]], ImageSize -> 400],
+        rasterizeForComparison[gNats[[idx]], ImageResolution -> 144],
+        rasterizeForComparison[gRefs[[idx]], ImageResolution -> 144],
+        rasterizeForComparison[Show[gNats[[idx]], PlotRange -> All, PlotRangePadding -> Scaled[0.02]], ImageSize -> 400],
+        rasterizeForComparison[Show[gRefs[[idx]], PlotRange -> All, PlotRangePadding -> Scaled[0.02]], ImageSize -> 400],
         gNats[[idx]],
         ByteCount[gRefs[[idx]]],
         tNat / count,
