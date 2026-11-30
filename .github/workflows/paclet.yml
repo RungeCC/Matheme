@@ -1,22 +1,16 @@
 # Package the Matheme paclet for every supported platform.
 #
-# CI never starts a Wolfram kernel and needs no entitlement. The Wolfram Engine
-# is installed only as the source of the WSTP DeveloperKit that
-# `scripts/setup-wstp.nu` stages; linking that SDK does not require a license.
+# CI never starts a Wolfram kernel and needs no entitlement.
+# `scripts/setup-wstp.nu` stages the WSTP DeveloperKit from the Wolfram Engine.
 # Kernel-produced inputs (the FrontEnd completion table and the box-table
 # snapshot) are refreshed by the pre-push hook and checked in. The
 # `--no-wolfram` build verifies the completion manifest, compiles with Cargo,
 # and packs the plain ZIP with scripts/pack-paclet.py.
-# Pushing a `v*` tag additionally publishes a GitHub Release with all platform
-# paclets.
+# Pushing a version tag such as `v0.1.0` also publishes a GitHub Release
+# with all platform paclets.
 #
-# Linux-ARM64 is intentionally absent: Wolfram does not publish an arm64 Linux
-# engine package that CI could install (the x86-64 deb resolves through
-# https://wolfr.am/wolfram-engine.deb, but there is no arm64 short link). To
-# add it, extend the matrix with
-#   - system-id: Linux-ARM64
-#     runs-on: ubuntu-24.04-arm
-# and point the install step at an arm64 engine source once one is available.
+# The pinned Linux Engine image supplies an x86-64 WSTP DeveloperKit.
+# A Linux-ARM64 matrix entry needs a separate, verified ARM64 SDK source.
 
 name: Paclet
 
@@ -26,7 +20,7 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: paclet-${{ github.ref }}
@@ -58,25 +52,29 @@ jobs:
             runs-on: macos-15-intel
             rust-target: ""
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.1
+        with:
+          persist-credentials: false
 
       - name: Set up Nushell
-        uses: hustcer/setup-nu@v3
+        uses: hustcer/setup-nu@eacad52a4634c4f8d17a94916f93be6856861b9c # v3.29
 
       - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
 
       - name: Add cross-compile target
         if: matrix.rust-target != ''
         run: rustup target add ${{ matrix.rust-target }}
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       # ------------------------------------------------------------------
       # Wolfram Engine: WSTP DeveloperKit only (no kernel, no activation)
       # ------------------------------------------------------------------
 
-      - name: Install Wolfram Engine (Linux)
+      - name: Extract WSTP DeveloperKit (Linux)
         if: runner.os == 'Linux'
         shell: bash
         run: |
@@ -84,31 +82,18 @@ jobs:
           # does not ship the development symlink.
           sudo apt-get update
           sudo apt-get install -y uuid-dev
-          curl -fL --retry 3 -o /tmp/engine.deb https://wolfr.am/wolfram-engine.deb
-          sudo apt-get install -y /tmp/engine.deb
-          rm -f /tmp/engine.deb
 
-          # Point wolfram-app-discovery straight at the installed app. wstp-sys
-          # otherwise re-runs `wolframscript -code $InstallationDirectory`, which
-          # can return a non-success exit code that the crate turns into a panic.
-          # No activation is involved: only the DeveloperKit files are used.
-          system_files="$(find /opt/Wolfram /usr/local/Wolfram /opt/WolframEngine /opt/Mathematica -maxdepth 4 -name SystemFiles 2>/dev/null | head -1 || true)"
-          if [ -z "$system_files" ]; then
-            echo "::error::Unable to locate the Wolfram installation directory"
-            exit 1
-          fi
-          app_dir="$(dirname "$system_files")"
-          sdk="$app_dir/SystemFiles/Links/WSTP/DeveloperKit/Linux-x86-64/CompilerAdditions"
-          if [ ! -d "$sdk" ]; then
-            sdk="$(find "$app_dir/SystemFiles" -type f -name 'libWSTP64i4.*' 2>/dev/null | head -1 || true)"
-            if [ -n "$sdk" ]; then sdk="$(dirname "$sdk")"; fi
-          fi
-          if [ -z "$sdk" ] || [ ! -d "$sdk" ]; then
-            echo "::error::WSTP DeveloperKit not found under $app_dir"
-            find "$app_dir/SystemFiles" -maxdepth 8 -name 'wstp.h' 2>/dev/null | head -10 || true
-            exit 1
-          fi
-          echo "WOLFRAM_APP_DIRECTORY=$app_dir" >> "$GITHUB_ENV"
+          # Wolfram Research's official linux/amd64 image for 15.0.0:
+          # https://hub.docker.com/r/wolframresearch/wolframengine/tags
+          # Docker verifies the pinned digest. Copy the SDK from a stopped
+          # container so this step executes no code from the image.
+          image='wolframresearch/wolframengine@sha256:3ac08d6aaa33e6dccdda38d14cf8a7e5c22cc84d037a1a7562900914a487ef65'
+          docker pull --platform linux/amd64 "$image"
+          container="$(docker create --platform linux/amd64 "$image")"
+          trap 'docker rm "$container" >/dev/null' EXIT
+          sdk="$(mktemp -d "$RUNNER_TEMP/wstp-sdk.XXXXXX")"
+          devkit='/usr/local/Wolfram/WolframEngine/15.0/SystemFiles/Links/WSTP/DeveloperKit/Linux-x86-64/CompilerAdditions'
+          docker cp "$container:$devkit/." "$sdk/"
           echo "WSTP_SDK_DIR=$sdk" >> "$GITHUB_ENV"
           echo "WSTP_SDK_DIR=$sdk"
 
@@ -182,10 +167,10 @@ jobs:
           Write-Host "WSTP_SDK_DIR=$sdk"
 
       # No activation, no wolframscript, no entitlement: the steps below only
-      # read files from the installed Engine and link the WSTP DeveloperKit.
+      # read files from the WSTP DeveloperKit and link them.
 
       - name: Stage WSTP SDK
-        run: nu scripts/setup-wstp.nu
+        run: nu scripts/setup-wstp.nu --no-wolfram
 
       - name: Build and package
         shell: bash
@@ -210,7 +195,7 @@ jobs:
           done
 
       - name: Upload paclet artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: paclet-${{ matrix.system-id }}
           path: output/*.paclet
@@ -220,15 +205,24 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Collect platform paclets
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: paclet-*
           merge-multiple: true
           path: dist
 
       - name: Publish GitHub Release
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" dist/*.paclet --generate-notes
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$REF_NAME" =~ ^v[0-9]+([.][0-9]+)*([-+][0-9A-Za-z.+-]+)?$ ]]; then
+            echo "::error::Expected a version tag such as v0.1.0 or v0.1.0-rc.1"
+            exit 1
+          fi
+          gh release create "$REF_NAME" dist/*.paclet --verify-tag --generate-notes
