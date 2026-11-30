@@ -6,17 +6,16 @@ status: "current"
 
 # WL 包层
 
-Wolfram 侧全部代码在 `Kernel/`，采用 Wolfram 结构化包格式（SPF）。``Kernel/init.m`` 是 loader：调用 `PackageInitialize`，由它扫描所有源文件并建立作用域。公开符号在 ``Runge`Matheme``，跨文件共享符号在 ``Runge`Matheme`PackageScope``，只用于单个文件的辅助函数则是该文件私有的。``Kernel/Declarations.wl`` 集中所有 `PackageExported` / `PackageScoped` / `PackageImport` 声明；``Kernel/Finalize.wl`` 在所有源文件加载后设置参数模式并保护公开符号。
+Wolfram 侧全部代码在 `Kernel/`，采用 Wolfram 结构化包格式（SPF）。``Kernel/init.wl`` 是 loader：调用 `PackageInitialize`，由它扫描所有源文件并建立作用域。每个源文件在开头就地声明自己的 `PackageExported` / `PackageScoped` / `PackageImport`。公开符号在 ``Runge`Matheme``；只有真正跨文件共享的辅助函数（67 个）放在 ``Runge`Matheme`PackageScope``，其余辅助函数一律由 SPF 隔离为文件私有。没有集中声明文件。``Kernel/Finalize.wl`` 在所有源文件加载后设置参数模式并保护公开符号。
 
 ## 1. 文件分工
 
 | 文件 | 内容 |
 | --- | --- |
-| `init.m` | SPF loader。为 paclet 声明 context 到文件的映射，处理重载清理，调用 `PackageInitialize`，最后注册 FrontEnd 补全。 |
-| `Declarations.wl` | SPF 声明：公开符号、跨文件共享符号，以及 ``Wolfram`ErrorTools`` 导入。最先加载。 |
+| `init.wl` | SPF loader。为 paclet 声明 context 到文件的映射，处理重载清理，调用 `PackageInitialize`，最后注册 FrontEnd 补全。 |
 | `Finalize.wl` | SPF 收尾：设置 `SyntaxInformation` 并保护公开符号。最后加载。 |
 | `Matheme.wl` | 公开 `::usage` 消息、设置/查询/缓存函数，以及参数模式约定。 |
-| `Errors.wl` | 失败标签、FailureTemplate 风格的构造器、`Raise`/`Handle` 辅助函数，以及唯一的 warning 通道（`MathemeDiagnostic::warning`）。 |
+| `Errors.wl` | 失败标签、FailureTemplate 风格的构造器、`Raise`/`Handle` 辅助函数，以及唯一的 warning 通道（`MathemeDiagnostic::warning`）。通过 `PackageImport` 声明 ``Wolfram`ErrorTools``；`Core.wl`、`Compile.wl`、`Matheme.wl` 也各自声明，因为 `PackageImport` 只对所在文件生效。 |
 | `Core.wl` | WSTP 桥接、库生命周期、选项校验、后端 Failure 映射、诊断单元格格式化、`MathemeClose`。 |
 | `Compile.wl` | Typst 模板、编译选项、校验，以及 `MathemeCompile` / `MathemeToGraphics` 入口、兜底 Failure 路线与矢量结果处理。 |
 | `ArgumentTypes.wl` | 生成文件：每个 action 的参数模式，由 Rust schema 生成器导出。 |
@@ -25,7 +24,7 @@ Wolfram 侧全部代码在 `Kernel/`，采用 Wolfram 结构化包格式（SPF�
 | `TypstForm.wl` | 表达式/盒子 → Typst 的 WL 参考渲染器与原生快路径封装。 |
 | `TypstForm/*.wl` | 字符表、盒表、配置、模板等参考渲染数据（盒表同时用于生成 Rust 快照）。 |
 
-重新加载时，loader 先调用 `MathemeClose` 关闭链接，再解除保护并清除公开与包级作用域符号，然后由 `PackageInitialize` 重新定义；文件私有符号会全新创建。`Finalize.wl` 将公开函数设为 `Protected`、`ReadProtected`；四个错误标签符号与 `MathemeDiagnostic` 只设为 `Protected`。
+重新加载时，loader 先调用 `MathemeClose` 关闭链接，再解除保护并清除公开与包级作用域符号，然后由 `PackageInitialize` 重新定义；文件私有符号在文件被重新读取时被覆盖。`Finalize.wl` 将公开函数设为 `Protected`、`ReadProtected`；四个错误标签符号与 `MathemeDiagnostic` 只设为 `Protected`。
 
 ## 2. 调用管线
 

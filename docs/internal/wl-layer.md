@@ -7,17 +7,16 @@ lang: en
 
 # WL Package Layer
 
-All Wolfram-side code lives in `Kernel/` and uses the Wolfram Structured Package Format (SPF). ``Kernel/init.m`` is the loader: it calls `PackageInitialize`, which scans every source file and sets up scopes. Public symbols live in ``Runge`Matheme```; symbols shared across files live in ``Runge`Matheme`PackageScope```; helpers used in only one file are private to that file. ``Kernel/Declarations.wl`` centralizes all `PackageExported` / `PackageScoped` / `PackageImport` declarations; ``Kernel/Finalize.wl`` sets argument patterns and seals public symbols after every source has loaded.
+All Wolfram-side code lives in `Kernel/` and uses the Wolfram Structured Package Format (SPF). ``Kernel/init.wl`` is the loader: it calls `PackageInitialize`, which scans every source file and sets up scopes. Each source file declares its own `PackageExported`, `PackageScoped`, and `PackageImport` symbols at the top. Public symbols live in ``Runge`Matheme```; only the helpers genuinely shared across files (67 of them) live in ``Runge`Matheme`PackageScope```; every other helper is private to the file that uses it. There is no central declaration file. ``Kernel/Finalize.wl`` sets argument patterns and seals public symbols after every source has loaded.
 
 ## 1. File Responsibilities
 
 | File | Contents |
 | --- | --- |
-| `init.m` | SPF loader. Declares context-to-file mapping for paclets, handles reload cleanup, calls `PackageInitialize`, then registers FrontEnd completions. |
-| `Declarations.wl` | SPF declarations: public symbols, package-scoped shared symbols, and the ``Wolfram`ErrorTools`` import. Loaded first. |
+| `init.wl` | SPF loader. Declares context-to-file mapping for paclets, handles reload cleanup, calls `PackageInitialize`, then registers FrontEnd completions. |
 | `Finalize.wl` | SPF finalizer: sets `SyntaxInformation` and protects public symbols. Loaded last. |
 | `Matheme.wl` | Public `::usage` messages, settings/query/cache functions, and the argument-pattern conventions. |
-| `Errors.wl` | Failure tags, FailureTemplate-style constructors, `Raise`/`Handle` helpers, and the single warning channel (`MathemeDiagnostic::warning`). |
+| `Errors.wl` | Failure tags, FailureTemplate-style constructors, `Raise`/`Handle` helpers, and the single warning channel (`MathemeDiagnostic::warning`). Declares ``Wolfram`ErrorTools`` via `PackageImport`; `Core.wl`, `Compile.wl`, and `Matheme.wl` import it too because `PackageImport` is file-local. |
 | `Core.wl` | WSTP bridge, library lifecycle, option validation, backend Failure mapping, diagnostic cell formatting, `MathemeClose`. |
 | `Compile.wl` | Typst templates, compile options, validation, and the `MathemeCompile` / `MathemeToGraphics` entry points, including Failure fallthroughs and vector result handling. |
 | `ArgumentTypes.wl` | Generated file: argument patterns for each action, exported by the Rust schema generator. |
@@ -26,7 +25,7 @@ All Wolfram-side code lives in `Kernel/` and uses the Wolfram Structured Package
 | `TypstForm.wl` | WL reference renderer from expressions/boxes to Typst and a wrapper for the native fast path. |
 | `TypstForm/*.wl` | Reference rendering data such as character tables, box tables, configuration, and templates (the box table is also used to generate the Rust snapshot). |
 
-On reload the loader calls `MathemeClose` to close links, then unprotects and clears public and package-scoped symbols before `PackageInitialize` redefines them; file-local private symbols are recreated from scratch. `Finalize.wl` sets public functions to `Protected` and `ReadProtected`; the four failure tag symbols and `MathemeDiagnostic` are only set to `Protected`.
+On reload the loader calls `MathemeClose` to close links, then unprotects and clears public and package-scoped symbols before `PackageInitialize` redefines them; file-local private symbols are overwritten as their files are read again. `Finalize.wl` sets public functions to `Protected` and `ReadProtected`; the four failure tag symbols and `MathemeDiagnostic` are only set to `Protected`.
 
 ## 2. Call Pipeline
 
