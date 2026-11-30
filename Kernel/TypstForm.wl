@@ -3,20 +3,16 @@
 (* TypstForm.wl: Public entry points and expression preprocessing for TypstForm.
    Loads modular subsystems from Kernel/TypstForm/. *)
 
-With[{dir = FileNameJoin[{DirectoryName[$InputFileName], "TypstForm"}]},
-  Get[FileNameJoin[{dir, "Config.wl"}]];
-  Get[FileNameJoin[{dir, "Characters.wl"}]];
-  Get[FileNameJoin[{dir, "Templates.wl"}]];
-  Get[FileNameJoin[{dir, "Boxes.wl"}]];
-];
-
-Begin["`TypstForm`"];
 
 (* Generated from matheme_box::OPTIONS. Defaults are fail-closed: before the
    generator has run there is no schema, so no patch can be claimed. Keep this
    inside the TypstForm context so the symbols match the functions below. *)
 $typstNativeConfigVersion = 0;
 $typstNativeOptionSchema = <||>;
+
+(* Generated capability table: optional, fail-closed when absent. Loaded here
+   (not by PackageInitialize, which ignores this generated file) so it lands in
+   the same PackageScope context as the declarations above. *)
 With[{capFile = FileNameJoin[{DirectoryName[$InputFileName], "TypstForm", "NativeCapabilities.wl"}]},
   If[FileExistsQ[capFile],
     Check[Get[capFile], $typstNativeOptionSchema = <||>],
@@ -27,7 +23,6 @@ With[{capFile = FileNameJoin[{DirectoryName[$InputFileName], "TypstForm", "Nativ
       "Generated native capability table is missing; native fast path is disabled."]
   ]
 ];
-
 (* ------------------------------------------------------------------------ *)
 (* TypstRaw & BoxWrapper integration with MakeBoxes                         *)
 (* ------------------------------------------------------------------------ *)
@@ -263,7 +258,7 @@ convertBoxNative[boxes_] := Module[{patch, detail, res, stage, field, reason},
   ];
   (* callFunction already returns Failures; Check only guards stray messages. *)
   res = Check[
-    Runge`Matheme`Private`callFunction[
+    Runge`Matheme`PackageScope`callFunction[
       "boxesToTypst", <|"Boxes" -> boxes, "Config" -> patch|>],
     $Failed
   ];
@@ -341,4 +336,3 @@ TypstForm /: MakeBoxes[t : TypstForm[expr_, opts : OptionsPattern[]], StandardFo
     InterpretationBox[StyleBox[str, "Output", ShowStringCharacters -> False], t]
   ];
 
-End[];

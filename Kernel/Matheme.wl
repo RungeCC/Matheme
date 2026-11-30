@@ -7,14 +7,6 @@
 
 (* A reload must close any open WSTP link / DLL reference first, then drop
    both public and private symbols before re-defining them. *)
-If[MemberQ[$Packages, "Runge`Matheme`"],
-  (* Best-effort shutdown: a stale link must not prevent reloading. *)
-  Quiet[Runge`Matheme`MathemeClose[]];
-  Unprotect["Runge`Matheme`*", "Runge`Matheme`Private`*", "Runge`Matheme`Private`TypstForm`*"];
-  ClearAll["Runge`Matheme`*", "Runge`Matheme`Private`*", "Runge`Matheme`Private`TypstForm`*"]
-];
-
-BeginPackage["Runge`Matheme`", {"Wolfram`ErrorTools`"}];
 
 MathemeCompile::usage = "MathemeCompile[source, opts] compiles Typst source to \"PDF\", \"SVG\", \"HTML\", or \"Graphics\" (with optional \"Evaluate\", \"Pages\", \"PDFStandard\", \"PDFTags\", \"CreationTimestamp\", \"Features\", \"Inputs\", \"BasePath\", \"AllowDownloads\", and \"TypstTemplate\"). Paged formats return \"Pages\" (exported page count) and \"TotalPages\" (full compiled page count).";
 MathemeToGraphics::usage = "MathemeToGraphics[source, opts] compiles Typst source and returns vector Graphics pages (directly from Typst's Frame tree by default, or imported when \"Format\" is \"SVG\" or \"PDF\"). Rejects non-vector formats such as \"HTML\".";
@@ -44,12 +36,7 @@ TypstForm::unspt = "TypstForm of `1` is not supported.";
 TypstForm::nativefallback = "Native TypstForm path unavailable (`1` `2` at `3`): `4`; using the WL renderer.";
 TypstForm::unkchar = "Unmapped Wolfram private-use character `1` (`2`) encountered in TypstForm; falling back to text literal.";
 
-Begin["`Private`"];
 
-Get[FileNameJoin[{DirectoryName[$InputFileName], "Errors.wl"}]];
-Get[FileNameJoin[{DirectoryName[$InputFileName], "Core.wl"}]];
-Get[FileNameJoin[{DirectoryName[$InputFileName], "ArgumentTypes.wl"}]];
-Get[FileNameJoin[{DirectoryName[$InputFileName], "Compile.wl"}]];
 
 (* ------------------------------------------------------------------------ *)
 (* State, queries, and cache lifecycle                                      *)
@@ -96,42 +83,4 @@ MathemeWarmup[opts___] := Handle[_Failure] @ Module[
 (* Package conventions                                                      *)
 (* ------------------------------------------------------------------------ *)
 
-Scan[
-  Function[f, SyntaxInformation[f] = {"ArgumentsPattern" -> {_, OptionsPattern[]}}],
-  {MathemeCompile, MathemeToGraphics, TypstForm, MathemeToTypst, BoxesToTypst}
-];
-SyntaxInformation[TypstRaw] = {"ArgumentsPattern" -> {_}};
-SyntaxInformation[MakeTypst] = {"ArgumentsPattern" -> {_, _.}};
-SyntaxInformation[MathemeWarmup] = {"ArgumentsPattern" -> {OptionsPattern[]}};
-SyntaxInformation[SetMatheme] = {"ArgumentsPattern" -> {OptionsPattern[]}};
-Scan[
-  Function[f, SyntaxInformation[f] = {"ArgumentsPattern" -> {}}],
-  {MathemeVersion, ResetMatheme, MathemeReloadFonts,
-   MathemeReloadPackages, MathemeClose}
-];
-Scan[
-  Function[f, SyntaxInformation[f] = {"ArgumentsPattern" -> {___}}],
-  {MathemeQueryFonts, MathemeQueryPackages, ClearMathemeCache}
-];
 
-Get[FileNameJoin[{DirectoryName[$InputFileName], "TypstForm.wl"}]];
-
-End[];
-
-(* Public functions and the public failure/message symbols are read-only. *)
-Scan[
-  SetAttributes[#, {Protected, ReadProtected}] &,
-  {MathemeCompile, MathemeToGraphics, TypstForm, MathemeToTypst, BoxesToTypst,
-   TypstRaw, MakeTypst,
-   MathemeVersion, SetMatheme, ResetMatheme, MathemeReloadFonts,
-   MathemeReloadPackages, MathemeWarmup, MathemeQueryFonts,
-   MathemeQueryPackages, ClearMathemeCache, MathemeClose}
-];
-Scan[Protect, {MathemeLibraryError, MathemeCallError, MathemeCompileError,
-  MathemeInternalError, MathemeDiagnostic}];
-
-EndPackage[];
-
-(* Register FrontEnd argument completions when loaded via Get["Runge`Matheme`"]
-   (which resolves directly to Kernel/Matheme.wl) or via direct Get. *)
-Get[FileNameJoin[{DirectoryName[$InputFileName], "Completions.wl"}]];

@@ -2,7 +2,6 @@
 
 (* TypstForm/Characters.wl: Typst 0.15.1-verified character, operator, and delimiter tables. *)
 
-Begin["`TypstForm`"];
 
 (* ------------------------------------------------------------------------ *)
 (* Basic Typst math escapes                                                 *)
@@ -839,4 +838,3 @@ mapTypstChar[c_String] := Module[{mapped, code},
   c
 ];
 
-End[];

@@ -1,7 +1,7 @@
 (* ::Package:: *)
 
-(* Error handling layer for Runge`Matheme`. Loaded inside
-   Runge`Matheme`Private` by Kernel/Matheme.wl, before Core.wl.
+(* Error handling layer for Runge`Matheme`. An SPF source file: shared
+   helpers live in Runge`Matheme`PackageScope` via Kernel/Declarations.wl.
 
    The model follows Wolfram/ErrorTools and the Error.wl design used by
    RungeCC/Morphe: private code raises Failure objects, public entry points

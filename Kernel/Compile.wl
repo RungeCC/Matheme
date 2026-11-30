@@ -1,8 +1,8 @@
 (* ::Package:: *)
 
 (* Compilation pipeline and Typst templates for MathemeCompile /
-   MathemeToGraphics. Loaded inside Runge`Matheme`Private` by
-   Kernel/Matheme.wl after Core.wl and ArgumentTypes.wl. *)
+   MathemeToGraphics. An SPF source file: shared helpers live in
+   Runge`Matheme`PackageScope` via Kernel/Declarations.wl. *)
 
 (* ------------------------------------------------------------------------ *)
 (* Templates                                                                *)
@@ -106,8 +106,8 @@ compileSource[TypstForm[expr_, opts___]] := Module[{rules, names},
   {rules, names} = checkOptionRules[{opts}, First /@ Options[TypstForm]];
   names = DeleteDuplicates[names];
   If[names === {},
-    Runge`Matheme`Private`TypstForm`typstFormToString[expr],
-    Runge`Matheme`Private`TypstForm`typstFormToString[
+    Runge`Matheme`PackageScope`typstFormToString[expr],
+    Runge`Matheme`PackageScope`typstFormToString[
       expr, Sequence @@ Thread[names -> OptionValue[TypstForm, rules, names]]]
   ]
 ];

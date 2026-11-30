@@ -2,7 +2,6 @@
 
 (* TypstForm/Boxes.wl: Context-aware Box -> Typst conversion engine. *)
 
-Begin["`TypstForm`"];
 
 (* ------------------------------------------------------------------------ *)
 (* Box normalization & predicates                                           *)
@@ -853,4 +852,3 @@ convertBoxCore[lst_List] := convertBox[RowBox[lst]];
 (* Unsupported fallback *)
 convertBoxCore[expr_] := handleUnsupportedBox[expr];
 
-End[];

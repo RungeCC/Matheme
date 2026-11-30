@@ -2,7 +2,6 @@
 
 (* TypstForm/Templates.wl: TemplateBox dispatch (user TemplateRules + built-in Wolfram templates). *)
 
-Begin["`TypstForm`"];
 
 (* ------------------------------------------------------------------------ *)
 (* Semantic vs Explicit delimiter helpers                                   *)
@@ -215,4 +214,3 @@ convertTemplateBox[tbox : TemplateBox[args : (_List | _Association), tag_String,
 convertTemplateBox[tbox_TemplateBox] :=
   convertBuiltinTemplate["", {}, tbox];
 
-End[];

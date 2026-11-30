@@ -1,8 +1,9 @@
 (* ::Package:: *)
 
 (* Core WSTP bridge, library lifecycle, and diagnostics.
-   Loaded inside Runge`Matheme`Private` by Kernel/Matheme.wl. Failure tags,
-   templates, and warning emission live in Errors.wl, which is loaded first. *)
+   An SPF source file: shared helpers live in Runge`Matheme`PackageScope`
+   via Kernel/Declarations.wl. Failure tags, templates, and warning emission
+   live in Errors.wl. *)
 
 $displayNames = <|
   "compile" -> "MathemeCompile",

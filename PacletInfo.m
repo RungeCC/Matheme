@@ -7,7 +7,7 @@ Paclet[
   Creator -> "Runge",
   License -> "Apache-2.0",
   Extensions -> {
-    {"Kernel", Root -> "Kernel", Context -> "Runge`Matheme`"},
+    {"Kernel", Root -> "Kernel", Context -> {{"Runge`Matheme`", "init.m"}}},
     {"LibraryResources", Root -> "LibraryResources"},
     (* Merged into the FrontEnd's specialArgFunctions table. *)
     {"AutoCompletionData", Root -> "AutoCompletionData"}

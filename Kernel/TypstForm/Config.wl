@@ -2,7 +2,6 @@
 
 (* TypstForm/Config.wl: option definitions, validation, and dynamic conversion state. *)
 
-Begin["`TypstForm`"];
 
 $typstBoxOptionDefaults = {
   "BoxRules" -> {},
@@ -111,4 +110,3 @@ withTypstConfig[baseDefaults_List, rawOpts_List, body_] := Module[
 
 SetAttributes[withTypstConfig, HoldRest];
 
-End[];
