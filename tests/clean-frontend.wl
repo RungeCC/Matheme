@@ -12,26 +12,36 @@
    at a private, freshly created directory starts the hidden FrontEnd with a
    pristine "Wolfram Default" theme, independent of the caller's preferences.
 
-   Call InstallCleanTestFrontEnd[] once at the top of any suite that rasterizes
-   content, before the first Rasterize/ImportByteArray PDF call. *)
+   Load suites that rasterize content in a dedicated command-line kernel,
+   before the first Rasterize/ImportByteArray PDF call. *)
 
 BeginPackage["MathemeTestCleanFrontEnd`"];
 
 InstallCleanTestFrontEnd::usage =
-  "InstallCleanTestFrontEnd[] restarts the implicit FrontEnd with a private, empty preferences directory so that Rasterize is independent of the caller's FrontEnd settings. Returns the directory on success, $Failed otherwise.";
+  "InstallCleanTestFrontEnd[] starts an isolated FrontEnd in a dedicated command-line kernel and returns its preferences directory, or $Failed.";
 InstallCleanTestFrontEnd::failed =
-  "Cannot start an isolated FrontEnd (`1`); rasterized comparisons would depend on the caller's preferences.";
+  "Cannot use an isolated FrontEnd (`1`). Run the rasterization suite in a fresh command-line kernel.";
 
 Begin["`Private`"];
 
-(* Keep the guard across repeated Get of this file: several suites load it in
-   one kernel and must not restart / close a FrontEnd another suite installed. *)
+(* Several suites can reuse the same isolated FrontEnd in one test kernel. *)
 If[!ValueQ[$directory], $directory = None];
-If[!ValueQ[$installed], $installed = False];
+If[!ValueQ[$link], $link = None];
 
-InstallCleanTestFrontEnd[] := Module[{result, dir},
-  If[TrueQ[$installed] && StringQ[$directory] && DirectoryQ[$directory],
+InstallCleanTestFrontEnd[] := Module[{result, dir, links},
+  (* An implicit FrontEnd can leave $FrontEnd set to Null, but has an open
+     WSTP link. The parent link alone is normal for wolframscript. *)
+  links = DeleteCases[Links[], $ParentLink];
+  If[TrueQ[$Notebooks] || MatchQ[Quiet[$FrontEnd], _FrontEndObject],
+    Message[InstallCleanTestFrontEnd::failed, "a FrontEnd is attached"];
+    Return[$Failed]
+  ];
+  If[links === {$link} && StringQ[$directory] && DirectoryQ[$directory],
     Return[$directory]
+  ];
+  If[links =!= {},
+    Message[InstallCleanTestFrontEnd::failed, "the kernel already has an active WSTP link"];
+    Return[$Failed]
   ];
 
   dir = Quiet[CreateDirectory[]];
@@ -40,10 +50,6 @@ InstallCleanTestFrontEnd[] := Module[{result, dir},
     Return[$Failed]
   ];
 
-  (* A FrontEnd already attached to this kernel keeps serving implicit
-     Rasterize calls, so close it before starting the isolated one. *)
-  Quiet[Developer`UninstallFrontEnd[]];
-
   result = Quiet[Developer`InstallFrontEnd[
     Developer`LaunchFlags -> {"-preferencesDirectory", dir},
     Developer`ForceLaunch -> True
@@ -51,12 +57,11 @@ InstallCleanTestFrontEnd[] := Module[{result, dir},
 
   If[Head[result] =!= LinkObject,
     Message[InstallCleanTestFrontEnd::failed, ToString[result]];
-    $installed = False;
     Return[$Failed]
   ];
 
   $directory = dir;
-  $installed = True;
+  $link = result;
   dir
 ];
 

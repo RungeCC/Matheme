@@ -4,12 +4,12 @@
    built matheme.dll.  Wolfram-only conversion tests live in
    ../wolfram/TypstFormTests.wl; visual equivalence in ./VisualTests.wl. *)
 
-Get[FileNameJoin[{DirectoryName[DirectoryName[$InputFileName]], "bootstrap.wl"}]];
 Get[FileNameJoin[{DirectoryName[DirectoryName[$InputFileName]], "clean-frontend.wl"}]];
 
 (* Rasterize and PDF page-image import below need a FrontEnd; isolate it from
    the caller's theme and init.m before the first such call. *)
-MathemeTestCleanFrontEnd`InstallCleanTestFrontEnd[];
+If[MathemeTestCleanFrontEnd`InstallCleanTestFrontEnd[] === $Failed, Abort[]];
+Get[FileNameJoin[{DirectoryName[DirectoryName[$InputFileName]], "bootstrap.wl"}]];
 
 BeginPackage["Runge`Matheme`Tests`", {"Runge`Matheme`"}];
 
