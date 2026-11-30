@@ -8,8 +8,8 @@
    their symbol names so Rust can dispatch on them as strings. *)
 
 root = FileNameJoin[{DirectoryName[$InputFileName], ".."}];
-Get[FileNameJoin[{root, "Kernel", "Matheme.wl"}]];
-ctx = "Runge`Matheme`Private`TypstForm`";
+Get[FileNameJoin[{root, "Kernel", "init.m"}]];
+ctx = "Runge`Matheme`PackageScope`";
 
 toStr[x_Symbol] := SymbolName[x];
 toStr[x_] := x;

@@ -84,10 +84,10 @@ RunMathemeTypstFormCompileTests[] := Module[{tests, results, passed, total},
       Module[{vals, src, res},
         vals = DeleteDuplicates@Select[
           StringTrim /@ Join[
-            Values[Runge`Matheme`Private`TypstForm`$typstDefaultCharMap],
-            Values[Runge`Matheme`Private`TypstForm`$typstDoubleStruckShorthands],
-            Values[Runge`Matheme`Private`TypstForm`$typstScriptStyleLetters],
-            Values[Runge`Matheme`Private`TypstForm`$typstDefaultOperatorMap]
+            Values[Runge`Matheme`PackageScope`$typstDefaultCharMap],
+            Values[Runge`Matheme`PackageScope`$typstDoubleStruckShorthands],
+            Values[Runge`Matheme`PackageScope`$typstScriptStyleLetters],
+            Values[Runge`Matheme`PackageScope`$typstDefaultOperatorMap]
           ],
           # =!= "" &
         ];

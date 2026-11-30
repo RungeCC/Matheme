@@ -301,7 +301,7 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
     ],
     VerificationTest[
       Module[{calls = 0, failures},
-        Block[{Runge`Matheme`Private`loadFunctions = Function[Null, calls++; False]},
+        Block[{Runge`Matheme`PackageScope`loadFunctions = Function[Null, calls++; False]},
           failures = {
             MathemeCompile["hello", "PDFTagz" -> False],
             MathemeCompile["hello", "PDFTags" -> 0],
@@ -326,8 +326,8 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
       TestID -> "Invalid-Options-Never-Load-Library"
     ],
     VerificationTest[
-      Block[{Runge`Matheme`Private`loadFunctions = Function[Null, True],
-          Runge`Matheme`Private`$call = Function[arg,
+      Block[{Runge`Matheme`PackageScope`loadFunctions = Function[Null, True],
+          Runge`Matheme`PackageScope`$call = Function[arg,
             <|"Status" -> "Success", "Arguments" -> arg["Arguments"]|>]},
         With[{res = MathemeCompile["hello", "PDFStandard" -> {"1.4", "A-1B"},
             "Features" -> "A11yExtras"]},
@@ -353,8 +353,8 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
     ],
     VerificationTest[
       Module[{orig = Options[MathemeCompile, "TypstTemplate"], implicit, disabled},
-        Block[{Runge`Matheme`Private`loadFunctions = Function[Null, True],
-            Runge`Matheme`Private`$call = Function[arg,
+        Block[{Runge`Matheme`PackageScope`loadFunctions = Function[Null, True],
+            Runge`Matheme`PackageScope`$call = Function[arg,
               <|"Status" -> "Success", "Source" -> arg["Arguments", "Source"]|>]},
           implicit = MathemeCompile[TypstForm[Global`x^2]]["Source"];
           SetOptions[MathemeCompile, "TypstTemplate" -> None];

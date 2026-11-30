@@ -38,7 +38,7 @@ Get[FileNameJoin[{$repoRoot, "Kernel", "Matheme.wl"}]];
 (* Load straight from the build tree: the converter is what is under test, so a
    stale assembled paclet would silently benchmark the wrong binary. The file
    name is the package's own, so this stays platform-agnostic. *)
-$libraryFile = Runge`Matheme`Private`$libraryFileName;
+$libraryFile = Runge`Matheme`PackageScope`$libraryFileName;
 If[! StringQ[$libraryFile],
   $libraryFile = If[$OperatingSystem === "Windows", "matheme.dll", "matheme.so"]];
 $dll = FileNameJoin[{$repoRoot, "target", "release", $libraryFile}];
@@ -46,13 +46,13 @@ If[! FileExistsQ[$dll],
   Print["bench: missing ", $dll, " -- run `cargo build --release -p matheme` first"];
   Exit[2]
 ];
-Runge`Matheme`Private`$library = $dll;
+Runge`Matheme`PackageScope`$library = $dll;
 
 (* ------------------------------------------------------------------------ *)
 (* Reference engine                                                         *)
 (* ------------------------------------------------------------------------ *)
 
-$typstContext = "Runge`Matheme`Private`TypstForm`";
+$typstContext = "Runge`Matheme`PackageScope`";
 typstSymbol[name_String] := Symbol[$typstContext <> name];
 $typstBoxDefaults = typstSymbol["$typstBoxOptionDefaults"];
 $typstExprDefaults = typstSymbol["$typstExprOptionDefaults"];

@@ -406,8 +406,8 @@ RunMathemeTypstFormTests[] := Module[{tests, results, passed, total, symKet, sym
 
     (* --- Native config patch (R1 P0): fail-closed, generated capability --- *)
     VerificationTest[
-      Runge`Matheme`Private`TypstForm`nativeConfigPatch[
-        Association[Runge`Matheme`Private`TypstForm`$typstBoxOptionDefaults]
+      Runge`Matheme`PackageScope`nativeConfigPatch[
+        Association[Runge`Matheme`PackageScope`$typstBoxOptionDefaults]
       ],
       <|
         "Version" -> 2,
@@ -419,9 +419,9 @@ RunMathemeTypstFormTests[] := Module[{tests, results, passed, total, symKet, sym
       TestID -> "NativeConfig-Default-Patch-Is-Empty"
     ],
     VerificationTest[
-      Head[Runge`Matheme`Private`TypstForm`nativeConfigPatch[
+      Head[Runge`Matheme`PackageScope`nativeConfigPatch[
         Association[Append[
-          Runge`Matheme`Private`TypstForm`$typstBoxOptionDefaults,
+          Runge`Matheme`PackageScope`$typstBoxOptionDefaults,
           "BoxRules" -> {FractionBox[n_, d_] :> "myfrac(n, d)"}
         ]]
       ]],
@@ -429,9 +429,9 @@ RunMathemeTypstFormTests[] := Module[{tests, results, passed, total, symKet, sym
       TestID -> "NativeConfig-BoxRules-Is-Code-Plane"
     ],
     VerificationTest[
-      (Runge`Matheme`Private`TypstForm`nativeConfigPatch[
+      (Runge`Matheme`PackageScope`nativeConfigPatch[
         Association[Append[
-          Runge`Matheme`Private`TypstForm`$typstBoxOptionDefaults,
+          Runge`Matheme`PackageScope`$typstBoxOptionDefaults,
           "FractionStlye" -> "Slash"
         ]]
       ][[2]])["Field"],
@@ -441,9 +441,9 @@ RunMathemeTypstFormTests[] := Module[{tests, results, passed, total, symKet, sym
     VerificationTest[
       KeyExistsQ[
         Lookup[
-          Runge`Matheme`Private`TypstForm`nativeConfigPatch[
+          Runge`Matheme`PackageScope`nativeConfigPatch[
             Association[Append[
-              Runge`Matheme`Private`TypstForm`$typstBoxOptionDefaults,
+              Runge`Matheme`PackageScope`$typstBoxOptionDefaults,
               "FractionStyle" -> "Slash"
             ]]
           ],
@@ -459,8 +459,8 @@ RunMathemeTypstFormTests[] := Module[{tests, results, passed, total, symKet, sym
        a drift here would let an option exist without a native plane or
        without a default. *)
     VerificationTest[
-      Sort[Keys[Runge`Matheme`Private`TypstForm`$typstNativeOptionSchema]],
-      Sort[Keys[Association[Runge`Matheme`Private`TypstForm`$typstExprOptionDefaults]]],
+      Sort[Keys[Runge`Matheme`PackageScope`$typstNativeOptionSchema]],
+      Sort[Keys[Association[Runge`Matheme`PackageScope`$typstExprOptionDefaults]]],
       TestID -> "NativeConfig-Schema-Covers-Every-Option"
     ]
   };

@@ -17,13 +17,13 @@ RunTypstFormNativeParityTests::usage =
 
 Begin["`Private`"];
 
-tf = "Runge`Matheme`Private`TypstForm`";
+tf = "Runge`Matheme`PackageScope`";
 patchFn = Symbol[tf <> "nativeConfigPatch"];
 defaults = Symbol[tf <> "$typstBoxOptionDefaults"];
 withCfg = Symbol[tf <> "withTypstConfig"];
 convertFn = Symbol[tf <> "convertBox"];
 stripFn = Symbol[tf <> "stripIdentityBoxes"];
-callFunction = Runge`Matheme`Private`callFunction;
+callFunction = Runge`Matheme`PackageScope`callFunction;
 
 wlResult[boxes_, opts_List] := withCfg[
   defaults, opts,
