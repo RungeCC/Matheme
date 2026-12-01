@@ -181,7 +181,8 @@ $VisualTestCases = {
   {"Visual-NonZero-Overlap", "#pad(2pt, curve(fill: rgb(\"#dc2626\"), fill-rule: \"non-zero\", curve.move((0pt, 0pt)), curve.line((20pt, 0pt)), curve.line((20pt, 20pt)), curve.line((0pt, 20pt)), curve.close(), curve.move((10pt, 10pt)), curve.line((30pt, 10pt)), curve.line((30pt, 30pt)), curve.line((10pt, 30pt)), curve.close()))", "Text", False, "PDFImage"},
   {"Visual-Text-Stroked", "#pad(2pt, text(size: 18pt, fill: rgb(\"#facc15\"), stroke: 0.8pt + black)[Hi])", "Text", False, "SVG"},
   {"Visual-Transform-Rotated", "#pad(2pt, rotate(25deg, reflow: true, rect(width: 30pt, height: 16pt, fill: rgb(\"#16a34a\"), stroke: 1pt + black)))", "Text", False, "SVG"},
-  {"Visual-MultiPage", "#set page(width: 100pt, height: 60pt, margin: 8pt, fill: white)\nPage 1 $x^2$\n#pagebreak()\nPage 2 $y^3$", None, False, "SVG"},
+  (* A paged document is no longer a MathemeToGraphics case: the single-page
+     contract rejects it, and RenderTests checks the multi-page counts. *)
   {"Visual-Shapes-Rect", "#pad(2pt, rect(width: 40pt, height: 25pt, fill: rgb(\"#3b82f6\"), stroke: 2pt + rgb(\"#1d4ed8\"), radius: 4pt))", "Text", False, "SVG"},
   {"Visual-Shapes-CircleLine", "#pad(2pt, stack(dir: ltr, spacing: 6pt, circle(radius: 10pt, fill: rgb(\"#ef4444\"), stroke: 1.5pt + black), line(length: 25pt, angle: 30deg, stroke: 2pt + rgb(\"#10b981\"))))", "Text", False, "SVG"},
   {"Visual-Gradient-Linear", "#set page(width: 100pt, height: 50pt, margin: 5pt, fill: white)\n#rect(width: 90pt, height: 40pt, fill: gradient.linear(red, yellow, blue, angle: 45deg))", None, False, "PDFImage"},

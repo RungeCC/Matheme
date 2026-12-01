@@ -74,17 +74,20 @@
 
   "MathemeToGraphics" -> {
     0,
-    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
-    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
-    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
-    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
-    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
-    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
-    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
-    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
-    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
-    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"},
-    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Pages", "PDFStandard", "PDFTags", "CreationTimestamp", "Features", "Evaluate"}
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Background", "Foreground", "FontSize", "FontFamily", "Magnification", "WarningHandler", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Background", "Foreground", "FontSize", "FontFamily", "Magnification", "WarningHandler", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Background", "Foreground", "FontSize", "FontFamily", "Magnification", "WarningHandler", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Background", "Foreground", "FontSize", "FontFamily", "Magnification", "WarningHandler", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Background", "Foreground", "FontSize", "FontFamily", "Magnification", "WarningHandler", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Background", "Foreground", "FontSize", "FontFamily", "Magnification", "WarningHandler", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Background", "Foreground", "FontSize", "FontFamily", "Magnification", "WarningHandler", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Background", "Foreground", "FontSize", "FontFamily", "Magnification", "WarningHandler", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Background", "Foreground", "FontSize", "FontFamily", "Magnification", "WarningHandler", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Background", "Foreground", "FontSize", "FontFamily", "Magnification", "WarningHandler", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Background", "Foreground", "FontSize", "FontFamily", "Magnification", "WarningHandler", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Background", "Foreground", "FontSize", "FontFamily", "Magnification", "WarningHandler", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Background", "Foreground", "FontSize", "FontFamily", "Magnification", "WarningHandler", "CreationTimestamp", "Features", "Evaluate"},
+    {"Inputs", "BasePath", "AllowDownloads", "TypstTemplate", "Format", "Background", "Foreground", "FontSize", "FontFamily", "Magnification", "WarningHandler", "CreationTimestamp", "Features", "Evaluate"}
   },
 
   "MathemeToTypst" -> {

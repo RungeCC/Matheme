@@ -9,7 +9,7 @@ PackageExported[{
 }]
 PackageScoped[{
   fallthroughFailure, issueWarning, makeCallFailure, raiseBackendError, raiseCallError,
-  raiseLibraryError
+  raiseLibraryError, raiseSinglePageError, raiseWarningsAsFailure
 }]
 
 (* Error handling layer for Runge`Matheme`. An SPF source file: shared
@@ -78,7 +78,7 @@ callFailureTemplate[template_String, info_Association : <||>] :=
 
 backendFailureTemplate[kind_String] :=
   makeFailureTemplate[Lookup[$errorTags, kind, MathemeLibraryError],
-    "Matheme `Operation` failed: `Detail`", <|"ErrorKind" -> kind|>];
+    "`Operation` failed: `Detail`", <|"ErrorKind" -> kind|>];
 
 invalidArgumentsTemplate[] :=
   makeFailureTemplate[MathemeCallError,
@@ -96,9 +96,30 @@ raiseLibraryError[template_String, params_Association : <||>, extra_Association 
   raiseFailure[makeFailureTemplate[MathemeLibraryError, template, <|"ErrorKind" -> "Library"|>],
     params, extra];
 
-raiseBackendError[name_String, detail_String, kind_String, extra_Association : <||>] :=
+raiseBackendError[operation_String, detail_String, kind_String, extra_Association : <||>] :=
   raiseFailure[backendFailureTemplate[kind],
-    <|"Operation" -> Lookup[$displayNames, name, name], "Detail" -> detail|>, extra];
+    <|"Operation" -> operation, "Detail" -> detail|>, extra];
+
+(* A successful compile can still be rejected: MathemeToGraphics promises one
+   page, and "WarningHandler" -> "Failure" promotes warnings to an error. Both
+   keep the Diagnostics they came with so the caller can still inspect them. *)
+singlePageTemplate[] :=
+  makeFailureTemplate[MathemeCompileError,
+    "MathemeToGraphics requires single-page output, but the source produced `Count` pages; use MathemeCompile for paged documents.",
+    <|"ErrorKind" -> "Compile"|>];
+
+warningsAsFailureTemplate[] :=
+  makeFailureTemplate[MathemeCompileError,
+    "Matheme `Operation` reported `Count` warning(s), and \"WarningHandler\" -> \"Failure\" turns them into an error.",
+    <|"ErrorKind" -> "Compile"|>];
+
+raiseSinglePageError[count_Integer, diagnostics_Association] :=
+  raiseFailure[singlePageTemplate[], <|"Count" -> count|>, diagnostics];
+
+raiseWarningsAsFailure[operation_String, count_Integer, diagnostics_Association] :=
+  raiseFailure[warningsAsFailureTemplate[],
+    <|"Operation" -> operation, "Count" -> count|>,
+    diagnostics];
 
 fallthroughFailure[api_Symbol, expected_String] :=
   releaseFailure[invalidArgumentsTemplate[],

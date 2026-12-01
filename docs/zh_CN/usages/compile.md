@@ -7,7 +7,7 @@ lang: zh_CN
 
 # 编译与结果
 
-`MathemeCompile` 与 `MathemeToGraphics` 共享同一套选项。后者等价于前者加上 `"Format" -> "Graphics"`，并把编译结果转换为 Wolfram 矢量 `Graphics`。
+`MathemeCompile` 返回 `"Format"` 指定的导出结果。`MathemeToGraphics` 则是独立的专门化入口——恰好一页矢量 `Graphics`、自己的模板表与诊断策略——详见 [图形输出](to-graphics.md)。
 
 ```wolfram
 res = MathemeCompile[source, opts];
@@ -50,11 +50,11 @@ pdf["Pages"]     (* 导出页数 *)
 pdf["TotalPages"]
 ```
 
-`MathemeToGraphics` 优先使用 Typst `Frame` 树直接生成的矢量 `Graphics`，也支持从 `"SVG"` 和 `"PDF"` 导入 `Graphics`。请求 `"HTML"` 等非矢量格式会返回错误。`MathemeCompile` 和 CLI 返回的 SVG 保留 Typst 以 `pt` 表示的物理页面尺寸。将 SVG 导入为 `Graphics` 时，Rust 桥接层会按 Wolfram 导入器的行为调整视口尺寸，WL 再调整 `PlotRange` 和 `ImageSize`，避免页框裁掉字形下伸部或斜体超界。
+`MathemeCompile` 的 `"Format" -> "Graphics"` 直接从 Typst `Frame` 树生成矢量 `Graphics`，每页一个；`"Pages"` 筛选导出哪些页。`MathemeToGraphics` 在同一原生路径外加上单页契约，并把 `"SVG"` / `"PDF"` 保留为导入回退，详见 [图形输出](to-graphics.md)。`MathemeCompile` 和 CLI 返回的 SVG 保留 Typst 以 `pt` 表示的物理页面尺寸。将 SVG 导入为 `Graphics` 时，Rust 桥接层会按 Wolfram 导入器的行为调整视口尺寸，WL 再调整 `PlotRange` 和 `ImageSize`，避免页框裁掉字形下伸部或斜体超界。
 
 ## 3. 模板
 
-内置 `"TypstTemplate"` 预设：
+`MathemeCompile` 内置的 `"TypstTemplate"` 预设（图形入口有自己的一套模板，并把这些名字作为别名接受）：
 
 | 名称 | 用途 |
 | --- | --- |
@@ -90,4 +90,4 @@ res["FormattedCell"]  (* Notebook 就绪的 Code Cell 报告 *)
 | `MathemeLibraryError` | 共享库无法加载，或 WSTP 传输 / 信封协议失败 |
 | `MathemeInternalError` | 后端发生意外的 panic 或不变量破坏 |
 
-`Diagnostics` 的每项含 `"Severity"`（`"Error"` / `"Warning"` / `"Hint"`）、`"Source"`（`"Typst"` / `"Graphics"` / `"Conversion"` / `"Package"` / `"Host"`）、`"Message"`、`"Location"`、`"Hints"` 与 `"Trace"`。warning 以 `MathemeDiagnostic::warning` 消息发出；hint 静默保留在 `Diagnostics` 与 `FormattedCell` 中。
+`Diagnostics` 的每项含 `"Severity"`（`"Error"` / `"Warning"` / `"Hint"`）、`"Source"`（`"Typst"` / `"Graphics"` / `"Conversion"` / `"Package"` / `"Host"`）、`"Message"`、`"Location"`、`"Hints"` 与 `"Trace"`。warning 以 `MathemeDiagnostic::warning` 消息发出；hint 静默保留在 `Diagnostics` 与 `FormattedCell` 中。`MathemeToGraphics` 允许用 `"WarningHandler"`（`"Message"`、`"Print"`、`"Notebook"`、`"Failure"`、`None` 或函数）改写或抑制警告通道，详见 [图形输出](to-graphics.md#5-警告与错误)。

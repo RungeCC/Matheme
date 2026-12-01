@@ -30,17 +30,20 @@ Get["Runge`Matheme`"];
 
 ```wolfram
 res = MathemeToGraphics["= Hello $x^2$"];
-First[res["Graphics"]]     (* native vector Graphics, one per page *)
+res[["Graphics", 1]]       (* exactly one native vector page *)
 
 pdf = MathemeCompile["= Hello $x^2$"];
 pdf["PDF"]                 (* ByteArray *)
 pdf["Pages"]               (* exported page count *)
 ```
 
-Wolfram expressions can be converted automatically:
+`MathemeToGraphics` is specialized for one-page vector output: its page hugs the content, `"Background"` / `"Foreground"` follow the evaluation notebook, and `"WarningHandler"` decides whether warnings become messages, cells, a notebook, or a failure.
+
+Wolfram expressions can be converted automatically, and TeX goes through mitex:
 
 ```wolfram
 MathemeToGraphics[TypstForm[HoldForm[Integrate[Sin[x]/x, {x, 0, Infinity}]]]]
+MathemeToGraphics[TeXForm["\\frac{1}{2}"]]
 ```
 
 ## Documentation

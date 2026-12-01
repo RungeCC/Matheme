@@ -47,10 +47,10 @@ results = {
     Function[Null, MathemeToGraphics[$equationSrc, "TypstTemplate" -> "Equation", "Format" -> "PDF"]]
   ],
   benchCase["Academic 4p -> Graphics (native)", 10,
-    Function[Null, MathemeToGraphics[$academicSrc, "Format" -> "Graphics"]]
+    Function[Null, MathemeCompile[$academicSrc, "Format" -> "Graphics"]]
   ],
   benchCase["Academic 4p Pages->{2,4} -> Graphics", 10,
-    Function[Null, MathemeToGraphics[$academicSrc, "Format" -> "Graphics", "Pages" -> {2, 4}]]
+    Function[Null, MathemeCompile[$academicSrc, "Format" -> "Graphics", "Pages" -> {2, 4}]]
   ],
   benchCase["NonZero Star -> Graphics (native)", 15,
     Function[Null, MathemeToGraphics[$starSrc, "TypstTemplate" -> "Text", "Format" -> "Graphics"]]

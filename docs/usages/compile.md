@@ -7,7 +7,7 @@ lang: en
 
 # Compilation and Results
 
-`MathemeCompile` and `MathemeToGraphics` share the same set of options. The latter is equivalent to the former with `"Format" -> "Graphics"` added, and converts the compilation result into a Wolfram vector `Graphics` object.
+`MathemeCompile` returns whatever `"Format"` asks for. `MathemeToGraphics` is a separate specialization — exactly one vector `Graphics` page, its own template set, and its own diagnostic policy — documented in [Graphics Output](to-graphics.md).
 
 ```wolfram
 res = MathemeCompile[source, opts];
@@ -50,11 +50,11 @@ pdf["Pages"]     (* exported page count *)
 pdf["TotalPages"]
 ```
 
-`MathemeToGraphics` prefers vector `Graphics` generated directly from the Typst `Frame` tree. It also accepts `"SVG"` and `"PDF"` for import into `Graphics` and rejects non-vector formats such as `"HTML"`. SVG returned by `MathemeCompile` and the CLI keeps Typst's physical page dimensions in `pt`. For SVG import into `Graphics`, the Rust bridge adapts the viewport dimensions to Wolfram's importer, and WL adjusts `PlotRange` and `ImageSize` so the page box does not clip glyph descenders or italic overhang.
+`"Format" -> "Graphics"` in `MathemeCompile` builds vector `Graphics` directly from the Typst `Frame` tree, one per page; `"Pages"` filters which pages are exported. `MathemeToGraphics` wraps the same native path in its single-page contract, and keeps `"SVG"` / `"PDF"` as an import fallback; see [Graphics Output](to-graphics.md). SVG returned by `MathemeCompile` and the CLI keeps Typst's physical page dimensions in `pt`. For SVG import into `Graphics`, the Rust bridge adapts the viewport dimensions to Wolfram's importer, and WL adjusts `PlotRange` and `ImageSize` so the page box does not clip glyph descenders or italic overhang.
 
 ## 3. Templates
 
-Built-in `"TypstTemplate"` presets:
+Built-in `MathemeCompile` `"TypstTemplate"` presets (the graphics entry point has its own template set and accepts these names as aliases):
 
 | Name | Purpose |
 | --- | --- |
@@ -90,4 +90,4 @@ res["FormattedCell"]  (* a Notebook-ready Code Cell report *)
 | `MathemeLibraryError` | The shared library cannot be loaded, or a WSTP transfer / envelope protocol failure |
 | `MathemeInternalError` | Unexpected panic or invariant violation in the backend |
 
-Each entry in `Diagnostics` has `"Severity"` (`"Error"` / `"Warning"` / `"Hint"`), `"Source"` (`"Typst"` / `"Graphics"` / `"Conversion"` / `"Package"` / `"Host"`), `"Message"`, `"Location"`, `"Hints"`, and `"Trace"`. Warnings are emitted as `MathemeDiagnostic::warning` messages; hints are kept silently in `Diagnostics` and `FormattedCell`.
+Each entry in `Diagnostics` has `"Severity"` (`"Error"` / `"Warning"` / `"Hint"`), `"Source"` (`"Typst"` / `"Graphics"` / `"Conversion"` / `"Package"` / `"Host"`), `"Message"`, `"Location"`, `"Hints"`, and `"Trace"`. Warnings are emitted as `MathemeDiagnostic::warning` messages; hints are kept silently in `Diagnostics` and `FormattedCell`. `MathemeToGraphics` lets the caller reroute or suppress warnings with `"WarningHandler"` (`"Message"`, `"Print"`, `"Notebook"`, `"Failure"`, `None`, or a function); see [Graphics Output](to-graphics.md#5-warnings-and-errors).

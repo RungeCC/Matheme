@@ -198,18 +198,140 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
       TestID -> "ToGraphics-TypstForm-Matrix"
     ],
     VerificationTest[
-      Module[{src = "Page 1\n#pagebreak()\nPage 2\n#pagebreak()\nPage 3", rG, rS, rSC, rP},
-        rG = MathemeToGraphics[src, "Pages" -> 2];
-        rS = MathemeToGraphics[src, "Format" -> "SVG", "Pages" -> {1, 3}];
+      Module[{res = MathemeToGraphics["x^2", "TypstTemplate" -> "Math"]},
+        AssociationQ[res] && Keys[res] === {"Graphics"} && Length[res["Graphics"]] === 1 &&
+          Head[res[["Graphics", 1]]] === Graphics &&
+          !KeyExistsQ[res, "Pages"] && !KeyExistsQ[res, "TotalPages"]
+      ],
+      True,
+      TestID -> "ToGraphics-Clean-Result-Is-Bare-Graphics"
+    ],
+    (* MathemeToGraphics promises exactly one page: a paged source is a compile
+       error, while MathemeCompile keeps the pagination contract. *)
+    VerificationTest[
+      Module[{src = "Page 1\n#pagebreak()\nPage 2\n#pagebreak()\nPage 3", rG, rSC, rP},
+        rG = MathemeToGraphics[src, "Inputs" -> <|"bad" :> 1|>, "WarningHandler" -> None];
         rSC = MathemeCompile[src, "Format" -> "SVG", "Pages" -> {1, 3}];
         rP = MathemeCompile[src, "Format" -> "PDF", "Pages" -> 2, "PDFTags" -> False];
-        rG["Pages"] === 1 && rG["TotalPages"] === 3 && Length[rG["Graphics"]] === 1 &&
-          rS["Pages"] === 2 && rS["TotalPages"] === 3 && !KeyExistsQ[rS, "SVG"] && Length[rS["Graphics"]] === 2 &&
+        FailureQ[rG] && rG[[1]] === MathemeCompileError &&
+          StringContainsQ[rG["Message"], "single-page"] &&
+          MatchQ[rG["Diagnostics"], {KeyValuePattern["Severity" -> "Warning"]}] &&
+          Head[rG["FormattedCell"]] === DisplayForm &&
           rSC["Pages"] === 2 && rSC["TotalPages"] === 3 && Length[rSC["SVG"]] === 2 &&
           rP["Pages"] === 1 && rP["TotalPages"] === 3
       ],
       True,
-      TestID -> "Pages-Filter-Exported-And-Total-Count-Consistency"
+      TestID -> "ToGraphics-Rejects-Paged-Source"
+    ],
+    VerificationTest[
+      FailureQ[MathemeToGraphics["x", "Pages" -> 2]],
+      True,
+      TestID -> "ToGraphics-Rejects-Pages-Option"
+    ],
+    VerificationTest[
+      Module[{res = MathemeToGraphics[TeXForm["\\frac{1}{2}"], "AllowDownloads" -> True]},
+        AssociationQ[res] && Head[res[["Graphics", 1]]] === Graphics
+      ],
+      True,
+      TestID -> "ToGraphics-TeXForm-Uses-MiTeX"
+    ],
+    VerificationTest[
+      Module[{res = MathemeToGraphics[TeXForm[1/2 + Global`x], "AllowDownloads" -> True]},
+        AssociationQ[res] && Head[res[["Graphics", 1]]] === Graphics
+      ],
+      True,
+      TestID -> "ToGraphics-TeXForm-Expression-Goes-Through-TeXForm"
+    ],
+    VerificationTest[
+      Module[{bad = MathemeToGraphics[TypstForm[Global`x^2], "TypstTemplate" -> "TeXMath"],
+              badTex = MathemeToGraphics[TeXForm["\\frac{1}{2}"], "TypstTemplate" -> "Math"]},
+        FailureQ[bad] && bad[[1]] === MathemeCallError &&
+          FailureQ[badTex] && badTex[[1]] === MathemeCallError
+      ],
+      True,
+      TestID -> "ToGraphics-Rejects-Mismatched-Template-Language"
+    ],
+    VerificationTest[
+      Module[{res, g, hex},
+        res = MathemeToGraphics["x", "TypstTemplate" -> "Math",
+          "Background" -> Red, "Foreground" -> Blue];
+        g = res[["Graphics", 1]];
+        hex = MathemeToGraphics["x", "TypstTemplate" -> "Math",
+          "Background" -> "#ff0000"][["Graphics", 1]];
+        Count[g, RGBColor[1., 0., 0.], Infinity] === 1 &&
+          Count[g, RGBColor[0., 0., 1.], Infinity] >= 1 &&
+          Count[hex, RGBColor[1., 0., 0.], Infinity] === 1
+      ],
+      True,
+      TestID -> "ToGraphics-Background-Foreground-Paint"
+    ],
+    VerificationTest[
+      Module[{res, colors},
+        res = MathemeToGraphics["x", "Foreground" -> Opacity[.25, RGBColor[1, 0, 0, .5]]];
+        colors = Cases[res[["Graphics", 1]], RGBColor[1., 0., 0., alpha_] :> alpha, Infinity];
+        colors =!= {} && AllTrue[colors, Abs[# - 64/255] < 10^-6 &]
+      ],
+      True,
+      TestID -> "ToGraphics-Foreground-Single-Alpha"
+    ],
+    VerificationTest[
+      Module[{base, bigger},
+        base = ImageSize /. Options[MathemeToGraphics["x", "TypstTemplate" -> "Math"][["Graphics", 1]], ImageSize];
+        bigger = ImageSize /. Options[
+          MathemeToGraphics["x", "TypstTemplate" -> "Math", "FontSize" -> 24][["Graphics", 1]], ImageSize];
+        bigger[[1]] > 2 base[[1]]
+      ],
+      True,
+      TestID -> "ToGraphics-FontSize-Reaches-Typst"
+    ],
+    VerificationTest[
+      Module[{res = MathemeToGraphics["x^2", "TypstTemplate" -> "Math",
+        "FontFamily" -> "Libertinus Serif"]},
+        AssociationQ[res] && Lookup[res, "Diagnostics", {}] === {}
+      ],
+      True,
+      TestID -> "ToGraphics-FontFamily-Passes-Through"
+    ],
+    VerificationTest[
+      Module[{base, scaled},
+        base = ImageSize /. Options[MathemeToGraphics["x", "TypstTemplate" -> "Math"][["Graphics", 1]], ImageSize];
+        scaled = ImageSize /. Options[
+          MathemeToGraphics["x", "TypstTemplate" -> "Math", "Magnification" -> 3][["Graphics", 1]], ImageSize];
+        Max[Abs[scaled - 3 base]] < 10^-6
+      ],
+      True,
+      TestID -> "ToGraphics-Magnification-Scales-ImageSize"
+    ],
+    VerificationTest[
+      Module[{seen = {}, res},
+        res = MathemeToGraphics["Hello", "Inputs" -> <|"bad" :> 1|>,
+          "WarningHandler" -> Function[diags, AppendTo[seen, Length[diags]]]];
+        Length[seen] === 1 && seen[[1]] === 1 && AssociationQ[res] &&
+          Length[Select[res["Diagnostics"], #["Severity"] === "Warning" &]] === 1
+      ],
+      True,
+      TestID -> "ToGraphics-WarningHandler-CustomFunction"
+    ],
+    VerificationTest[
+      Module[{res = MathemeToGraphics["Hello", "Inputs" -> <|"bad" :> 1|>, "WarningHandler" -> "Failure"]},
+        FailureQ[res] && res[[1]] === MathemeCompileError &&
+          StringContainsQ[res["Message"], "WarningHandler"] &&
+          Head[res["FormattedCell"]] === DisplayForm &&
+          Length[Select[res["Diagnostics"], #["Severity"] === "Warning" &]] === 1
+      ],
+      True,
+      TestID -> "ToGraphics-WarningHandler-Failure"
+    ],
+    VerificationTest[
+      Module[{quiet, messages},
+        messages = Block[{$MessageList = {}},
+          quiet = MathemeToGraphics["Hello", "Inputs" -> <|"bad" :> 1|>,
+            "WarningHandler" -> None];
+          $MessageList];
+        AssociationQ[quiet] && KeyExistsQ[quiet, "Diagnostics"] && messages === {}
+      ],
+      True,
+      TestID -> "ToGraphics-WarningHandler-None-Suppresses-Messages"
     ],
     VerificationTest[
       Module[{rC, rG, rErr, diags},
@@ -263,6 +385,15 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
       TestID -> "ToGraphics-Rejects-HTML-Format"
     ],
     VerificationTest[
+      With[{res = MathemeToGraphics["#let x ="]},
+        MatchQ[res, Failure[MathemeCompileError, _Association]] &&
+          res["Operation"] === "MathemeToGraphics" &&
+          StringStartsQ[res["Message"], "MathemeToGraphics failed:"]
+      ],
+      True,
+      TestID -> "ToGraphics-Compile-Error-Uses-Public-Name"
+    ],
+    VerificationTest[
       Module[{res = MathemeCompile["= Hello", "Format" -> "HTML", "Pages" -> {1}]},
         FailureQ[res] && res[[1]] === MathemeCallError &&
           res["ErrorKind"] === "Call" &&
@@ -314,6 +445,10 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
             MathemeCompile["hello", "Format" -> "unknown-format"],
             MathemeCompile["hello", "Format" -> "SVG", "PDFStandard" -> "1.4"],
             MathemeToGraphics["hello", "Format" -> "HTML"],
+            MathemeToGraphics["hello", "FontColor" -> Red],
+            MathemeToGraphics["hello", "Foreground" -> 42],
+            MathemeToGraphics["hello", "Magnification" -> 0],
+            MathemeToGraphics["hello", "TypstTemplate" -> (42 &)],
             MathemeWarmup["PackageIndxe" -> False],
             MathemeQueryPackages[<|"Ofset" -> 1|>],
             MathemeQueryFonts["Source" -> "unknown-source"],
