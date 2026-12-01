@@ -125,7 +125,6 @@ fallthroughFailure[api_Symbol, expected_String] :=
   releaseFailure[invalidArgumentsTemplate[],
     <|"Function" -> SymbolName[Unevaluated[api]], "Expected" -> expected|>];
 
-(* Warnings are messages, hints stay in the result association, and errors are
-   carried by Failure objects. This helper is the only warning channel. *)
+(* Emit a Wolfram warning message when a caller chooses the message channel. *)
 issueWarning[name_String, detail_String] :=
   Message[MathemeDiagnostic::warning, name, detail];

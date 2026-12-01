@@ -10,16 +10,14 @@ PackageExported[{
   MathemeReloadPackages, MathemeVersion, MathemeWarmup, ResetMatheme, SetMatheme, TypstTemplate
 }]
 
-(* Package entry point. Failure handling lives in Errors.wl; compilation and
-   vector result handling in Compile.wl; the WSTP bridge in Core.wl. Private
-   code raises Failure objects and public functions return them through
-   Handle[_Failure]. *)
+(* Failure handling lives in Errors.wl, compilation in Compile.wl,
+   single-page graphics in ToGraphics.wl, and the WSTP bridge in Core.wl. *)
 
 (* A reload must close any open WSTP link / DLL reference first, then drop
    both public and private symbols before re-defining them. *)
 
 MathemeCompile::usage = "MathemeCompile[source, opts] compiles Typst source to \"PDF\", \"SVG\", \"HTML\", or \"Graphics\" (with optional \"Evaluate\", \"Pages\", \"PDFStandard\", \"PDFTags\", \"CreationTimestamp\", \"Features\", \"Inputs\", \"BasePath\", \"AllowDownloads\", and \"TypstTemplate\"). Paged formats return \"Pages\" (exported page count) and \"TotalPages\" (full compiled page count).";
-MathemeToGraphics::usage = "MathemeToGraphics[source, opts] returns exactly one vector Graphics page and is specialized for ergonomic single-page output rather than mirroring MathemeCompile. source may be a Typst source String (Typst markup), TypstForm[expr] (Typst math), or TeXForm[expr] (TeX math rendered through mitex). \"TypstTemplate\" selects a graphics template: \"Math\", \"InlineMath\", \"Content\", \"TeXMath\", \"TeXInlineMath\", \"TeXContent\" (MathemeCompile's \"Equation\"/\"Text\"/\"MiTeXEquation\" names remain aliases), None for no wrapping, or a template/function. \"Background\" and \"Foreground\" default to the evaluation notebook's colors and accept None or a color; \"FontSize\" and \"FontFamily\" are translated into Typst text settings; \"Magnification\" scales the result. \"WarningHandler\" chooses how warnings surface (\"Message\", \"Print\", \"Notebook\", \"Failure\", None, or a function); fatal errors always return a Failure. On a clean result the Association contains only \"Graphics\", so res[[\"Graphics\", 1]] is the page.";
+MathemeToGraphics::usage = "MathemeToGraphics[source, opts] returns one vector Graphics object or a Failure. A String is Typst markup, TypstForm[expr] is Typst math, and TeXForm[expr] is TeX math rendered through mitex. Other expressions are wrapped in TypstForm automatically. \"TypstTemplate\" selects a preset, a custom template or function, or None. \"Background\" and \"Foreground\" default to the evaluation notebook's colors. \"FontSize\", \"FontFamily\", and \"Magnification\" control sizing and fonts. \"WarningHandler\" displays or receives the formatted diagnostic cell and can promote warnings to a Failure.";
 TypstForm::usage = "TypstForm[expr, opts] prints as a customizable Typst math expression representation of expr.";
 MathemeToTypst::usage = "MathemeToTypst[expr, opts] converts expr to a Typst math String. Supports customization via \"Form\", \"ExpressionRules\", \"BoxRules\", \"TemplateRules\", \"CharacterRules\", \"OperatorNames\", \"DelimiterStyle\", \"FractionStyle\", \"ConstantStyle\", \"DifferentialStyle\", \"TransposeSymbol\", \"ConjugateStyle\", \"BlackboardStyle\", \"ScriptStyle\", \"MultiLetterStyle\", \"MatrixDelimiter\", \"PreserveStyle\", \"StripContext\", \"UnknownCharacterHandler\", and \"UnsupportedBoxHandler\".";
 BoxesToTypst::usage = "BoxesToTypst[boxes, opts] converts a Wolfram Language Box expression to a Typst math String.";

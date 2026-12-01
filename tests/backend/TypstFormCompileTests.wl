@@ -18,17 +18,15 @@ hasPuaQ[s_String] :=
 compilesCleanlyQ[typst_String] := Module[{res},
   If[hasPuaQ[typst], Return[False, Module]];
   res = Quiet[MathemeToGraphics[typst, "TypstTemplate" -> "Equation"]];
-  !FailureQ[res] && AssociationQ[res] &&
-    ListQ[res["Graphics"]] && Length[res["Graphics"]] >= 1 &&
-    Head[First[res["Graphics"]]] === Graphics
+  Head[res] === Graphics
 ];
 
 RunMathemeTypstFormCompileTests[] := Module[{tests, results, passed, total},
   tests = {
     VerificationTest[
       Module[{res = MathemeToGraphics[TypstForm[MeijerG[{{Global`a, Global`b, Global`c}, {Global`d, Global`e, Global`f}}, {{Global`a, Global`b, Global`c}, {Global`d, Global`e, Global`f}}, Global`x]]]},
-        !FailureQ[res] && Head[First[res["Graphics"]]] === Graphics &&
-          Length[Cases[First[res["Graphics"]], _FilledCurve, Infinity]] >= 15
+        !FailureQ[res] && Head[res] === Graphics &&
+          Length[Cases[res, _FilledCurve, Infinity]] >= 15
       ],
       True,
       TestID -> "Regression-MeijerG-EndToEnd-Graphics"
@@ -75,7 +73,7 @@ RunMathemeTypstFormCompileTests[] := Module[{tests, results, passed, total},
         SetOptions[TypstForm, "ConstantStyle" -> "Upright"];
         res2 = MathemeToGraphics[TypstForm[Exp[I Global`x]]];
         SetOptions[TypstForm, orig];
-        !FailureQ[res2] && Head[First[res2["Graphics"]]] === Graphics
+        !FailureQ[res2] && Head[res2] === Graphics
       ],
       True,
       TestID -> "Custom-SetOptions-TypstForm-HonoredByCompile"

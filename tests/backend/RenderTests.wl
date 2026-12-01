@@ -27,7 +27,7 @@ sizesConsistentQ[source_, template_] := Module[
   {formats = {"Graphics", "SVG", "PDF"}, recs, g, pr, pad, sz, dims, refSz, refDims},
   recs = Map[
     Function[fmt,
-      g = First[MathemeToGraphics[source, "TypstTemplate" -> template, "Format" -> fmt]["Graphics"]];
+      g = MathemeToGraphics[source, "TypstTemplate" -> template, "Format" -> fmt];
       pr = PlotRange /. Options[g, PlotRange];
       pad = PlotRangePadding /. Options[g, PlotRangePadding];
       sz = ImageSize /. Options[g, ImageSize];
@@ -63,17 +63,15 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
       TestID -> "PDF-Math-Rasterize-xy"
     ],
     VerificationTest[
-      Module[{res = MathemeToGraphics["x^y", "TypstTemplate" -> "Equation"], g, curves},
-        g = First[res["Graphics"]];
-        curves = Cases[g, _FilledCurve, Infinity];
-        Head[g] === Graphics && Length[curves] >= 2 && !KeyExistsQ[res, "SVG"] && !KeyExistsQ[res, "PDF"]
+      With[{g = MathemeToGraphics["x^y", "TypstTemplate" -> "Equation"]},
+        Head[g] === Graphics && Length[Cases[g, _FilledCurve, Infinity]] >= 2
       ],
       True,
       TestID -> "ToGraphics-Native-Math-xy-FilledCurves"
     ],
     VerificationTest[
       Module[{res = MathemeToGraphics["\nxxyyzz\n", "TypstTemplate" -> "Text"], g, pr, pts, xs, ys},
-        g = First[res["Graphics"]];
+        g = res;
         pr = PlotRange /. Options[g, PlotRange];
         pts = Flatten[Cases[g, FilledCurve[_, p_] :> p, Infinity], 2];
         {xs, ys} = {MinMax[pts[[All, 1]]], MinMax[pts[[All, 2]]]};
@@ -101,24 +99,23 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
       TestID -> "ToGraphics-AllFormats-SizeConsistency-Equation"
     ],
     VerificationTest[
-      Module[{src = "integral_0^infinity e^(-x^2) dif x", resG, resS, g, svg, vb, pr, vbW, vbH, prW, prH},
-        resG = MathemeToGraphics[src, "TypstTemplate" -> "Equation", "Format" -> "SVG"];
+      Module[{src = "integral_0^infinity e^(-x^2) dif x", resS, g, svg, vb, pr, vbW, vbH, prW, prH},
+        g = MathemeToGraphics[src, "TypstTemplate" -> "Equation", "Format" -> "SVG"];
         resS = MathemeCompile[src, "TypstTemplate" -> "Equation", "Format" -> "SVG"];
-        g = First[resG["Graphics"]];
         svg = First[resS["SVG"]];
         vb = parseNumber /@ StringSplit[First[StringCases[svg, "viewBox=\"" ~~ v : Shortest[___] ~~ "\"" :> v]]];
         {vbW, vbH} = vb[[3 ;; 4]];
         pr = PlotRange /. Options[g, PlotRange];
         prW = Abs[pr[[1, 2]] - pr[[1, 1]]];
         prH = Abs[pr[[2, 2]] - pr[[2, 1]]];
-        !KeyExistsQ[resG, "SVG"] && MatrixQ[pr, NumericQ] && prW >= vbW - 10^-4 && prH >= vbH - 10^-4
+        Head[g] === Graphics && MatrixQ[pr, NumericQ] && prW >= vbW - 10^-4 && prH >= vbH - 10^-4
       ],
       True,
       TestID -> "ToGraphics-SVG-Covers-ViewBox"
     ],
     VerificationTest[
       Module[{res = MathemeToGraphics["#rect(width: 40pt, height: 25pt, stroke: 4pt + red)", "TypstTemplate" -> "Text"], g, pr},
-        g = First[res["Graphics"]];
+        g = res;
         pr = PlotRange /. Options[g, PlotRange];
         pr[[1, 1]] <= -1.9 && pr[[1, 2]] >= 41.9 && pr[[2, 1]] <= -1.9 && pr[[2, 2]] >= 26.9
       ],
@@ -127,7 +124,7 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
     ],
     VerificationTest[
       Module[{res = MathemeToGraphics["#box(width: 20pt, height: 15pt, clip: true, rect(width: 60pt, height: 60pt, fill: red))", "TypstTemplate" -> "Text"], g, sz},
-        g = First[res["Graphics"]];
+        g = res;
         sz = ImageSize /. Options[g, ImageSize];
         Abs[sz[[1]] - 20.0] < 1.0 && Abs[sz[[2]] - 15.0] < 1.0 && Length[Cases[g, _Inset, Infinity]] >= 1
       ],
@@ -140,7 +137,7 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
           "#pad(2pt, polygon(fill: rgb(\"#2563eb\"), fill-rule: \"non-zero\", (15pt, 0pt), (25pt, 30pt), (0pt, 12pt), (30pt, 12pt), (5pt, 30pt)))",
           "TypstTemplate" -> "Text"
         ];
-        g = First[res["Graphics"]];
+        g = res;
         img = Rasterize[g, ImageResolution -> 144];
         dims = ImageDimensions[img];
         (* Center of the pentagram must be filled (not white background). *)
@@ -151,15 +148,13 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
       TestID -> "ToGraphics-Native-NonZero-Star"
     ],
     VerificationTest[
-      Module[{res, g},
-        res = MathemeToGraphics[
+      Module[{g},
+        g = MathemeToGraphics[
           "#rect(width: 20pt, height: 10pt, fill: gradient.linear(red, blue))",
-          "TypstTemplate" -> "Text"
+          "TypstTemplate" -> "Text", "WarningHandler" -> "Failure"
         ];
-        g = First[res["Graphics"]];
         Head[g] === Graphics &&
-          Length[Cases[g, _LinearGradientFilling, Infinity]] >= 1 &&
-          Length[Select[Lookup[res, "Diagnostics", {}], #["Severity"] === "Warning" &]] === 0
+          Length[Cases[g, _LinearGradientFilling, Infinity]] >= 1
       ],
       True,
       TestID -> "ToGraphics-Native-Gradient-Linear"
@@ -170,7 +165,7 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
           "#image(bytes((255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 128)), format: (encoding: \"rgba8\", width: 2, height: 2), width: 20pt, height: 20pt)",
           "TypstTemplate" -> "Text"
         ];
-        g = First[res["Graphics"]];
+        g = res;
         rasters = Cases[g, r_Raster :> r, Infinity];
         na = If[Length[rasters] >= 1, rasters[[1, 1]], None];
         Head[g] === Graphics &&
@@ -184,27 +179,30 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
     ],
     VerificationTest[
       Module[{res = MathemeToGraphics[TypstForm[HoldForm[Integrate[Exp[-Global`x^2], {Global`x, 0, Infinity}]]]]},
-        Head[First[res["Graphics"]]] === Graphics &&
-          Length[Cases[First[res["Graphics"]], _FilledCurve, Infinity]] >= 5
+        Head[res] === Graphics &&
+          Length[Cases[res, _FilledCurve, Infinity]] >= 5
       ],
       True,
       TestID -> "ToGraphics-TypstForm-Integral"
     ],
     VerificationTest[
       Module[{res = MathemeToGraphics[TypstForm[{{1, 2}, {3, Global`a + Global`b}}]]},
-        Head[First[res["Graphics"]]] === Graphics
+        Head[res] === Graphics
       ],
       True,
       TestID -> "ToGraphics-TypstForm-Matrix"
     ],
     VerificationTest[
-      Module[{res = MathemeToGraphics["x^2", "TypstTemplate" -> "Math"]},
-        AssociationQ[res] && Keys[res] === {"Graphics"} && Length[res["Graphics"]] === 1 &&
-          Head[res[["Graphics", 1]]] === Graphics &&
-          !KeyExistsQ[res, "Pages"] && !KeyExistsQ[res, "TotalPages"]
-      ],
+      Head[MathemeToGraphics["x^2", "TypstTemplate" -> "Math"]] === Graphics,
       True,
       TestID -> "ToGraphics-Clean-Result-Is-Bare-Graphics"
+    ],
+    VerificationTest[
+      With[{bare = MathemeToGraphics[1 + Global`x^2]},
+        Head[bare] === Graphics && bare === MathemeToGraphics[TypstForm[1 + Global`x^2]]
+      ],
+      True,
+      TestID -> "ToGraphics-Ordinary-Expression-Uses-TypstForm"
     ],
     (* MathemeToGraphics promises exactly one page: a paged source is a compile
        error, while MathemeCompile keeps the pagination contract. *)
@@ -230,14 +228,14 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
     ],
     VerificationTest[
       Module[{res = MathemeToGraphics[TeXForm["\\frac{1}{2}"], "AllowDownloads" -> True]},
-        AssociationQ[res] && Head[res[["Graphics", 1]]] === Graphics
+        Head[res] === Graphics
       ],
       True,
       TestID -> "ToGraphics-TeXForm-Uses-MiTeX"
     ],
     VerificationTest[
       Module[{res = MathemeToGraphics[TeXForm[1/2 + Global`x], "AllowDownloads" -> True]},
-        AssociationQ[res] && Head[res[["Graphics", 1]]] === Graphics
+        Head[res] === Graphics
       ],
       True,
       TestID -> "ToGraphics-TeXForm-Expression-Goes-Through-TeXForm"
@@ -255,9 +253,9 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
       Module[{res, g, hex},
         res = MathemeToGraphics["x", "TypstTemplate" -> "Math",
           "Background" -> Red, "Foreground" -> Blue];
-        g = res[["Graphics", 1]];
+        g = res;
         hex = MathemeToGraphics["x", "TypstTemplate" -> "Math",
-          "Background" -> "#ff0000"][["Graphics", 1]];
+          "Background" -> "#ff0000"];
         Count[g, RGBColor[1., 0., 0.], Infinity] === 1 &&
           Count[g, RGBColor[0., 0., 1.], Infinity] >= 1 &&
           Count[hex, RGBColor[1., 0., 0.], Infinity] === 1
@@ -268,7 +266,7 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
     VerificationTest[
       Module[{res, colors},
         res = MathemeToGraphics["x", "Foreground" -> Opacity[.25, RGBColor[1, 0, 0, .5]]];
-        colors = Cases[res[["Graphics", 1]], RGBColor[1., 0., 0., alpha_] :> alpha, Infinity];
+        colors = Cases[res, RGBColor[1., 0., 0., alpha_] :> alpha, Infinity];
         colors =!= {} && AllTrue[colors, Abs[# - 64/255] < 10^-6 &]
       ],
       True,
@@ -276,9 +274,9 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
     ],
     VerificationTest[
       Module[{base, bigger},
-        base = ImageSize /. Options[MathemeToGraphics["x", "TypstTemplate" -> "Math"][["Graphics", 1]], ImageSize];
+        base = ImageSize /. Options[MathemeToGraphics["x", "TypstTemplate" -> "Math"], ImageSize];
         bigger = ImageSize /. Options[
-          MathemeToGraphics["x", "TypstTemplate" -> "Math", "FontSize" -> 24][["Graphics", 1]], ImageSize];
+          MathemeToGraphics["x", "TypstTemplate" -> "Math", "FontSize" -> 24], ImageSize];
         bigger[[1]] > 2 base[[1]]
       ],
       True,
@@ -286,31 +284,47 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
     ],
     VerificationTest[
       Module[{res = MathemeToGraphics["x^2", "TypstTemplate" -> "Math",
-        "FontFamily" -> "Libertinus Serif"]},
-        AssociationQ[res] && Lookup[res, "Diagnostics", {}] === {}
+        "FontFamily" -> "Libertinus Serif", "WarningHandler" -> "Failure"]},
+        Head[res] === Graphics
       ],
       True,
       TestID -> "ToGraphics-FontFamily-Passes-Through"
     ],
     VerificationTest[
       Module[{base, scaled},
-        base = ImageSize /. Options[MathemeToGraphics["x", "TypstTemplate" -> "Math"][["Graphics", 1]], ImageSize];
+        base = ImageSize /. Options[MathemeToGraphics["x", "TypstTemplate" -> "Math"], ImageSize];
         scaled = ImageSize /. Options[
-          MathemeToGraphics["x", "TypstTemplate" -> "Math", "Magnification" -> 3][["Graphics", 1]], ImageSize];
+          MathemeToGraphics["x", "TypstTemplate" -> "Math", "Magnification" -> 3], ImageSize];
         Max[Abs[scaled - 3 base]] < 10^-6
       ],
       True,
       TestID -> "ToGraphics-Magnification-Scales-ImageSize"
     ],
     VerificationTest[
-      Module[{seen = {}, res},
+      Module[{seen = {}, res, failure},
         res = MathemeToGraphics["Hello", "Inputs" -> <|"bad" :> 1|>,
-          "WarningHandler" -> Function[diags, AppendTo[seen, Length[diags]]]];
-        Length[seen] === 1 && seen[[1]] === 1 && AssociationQ[res] &&
-          Length[Select[res["Diagnostics"], #["Severity"] === "Warning" &]] === 1
+          "WarningHandler" -> Function[cell, AppendTo[seen, cell]]];
+        failure = MathemeToGraphics["Hello", "Inputs" -> <|"bad" :> 1|>,
+          "WarningHandler" -> "Failure"];
+        Head[res] === Graphics && MatchQ[seen, {DisplayForm[_Cell]}] &&
+          seen === {failure["FormattedCell"]}
       ],
       True,
       TestID -> "ToGraphics-WarningHandler-CustomFunction"
+    ],
+    VerificationTest[
+      Module[{opts = "Inputs" -> <|"bad" :> 1|>, printed = {}, notebooks = {}, graphics, report},
+        report = MathemeToGraphics["Hello", opts, "WarningHandler" -> "Failure"]["FormattedCell"];
+        graphics = Block[{$Notebooks = True,
+            CellPrint = Function[cell, AppendTo[printed, cell]],
+            CreateDocument = Function[Null, AppendTo[notebooks, First[{##}]]]},
+          MathemeToGraphics["Hello", opts, "WarningHandler" -> #] & /@
+            {Automatic, "Print", "Notebook"}];
+        MatchQ[report, DisplayForm[_Cell]] && AllTrue[graphics, Head[#] === Graphics &] &&
+          printed === {First[report], First[report]} && notebooks === {{First[report]}}
+      ],
+      True,
+      TestID -> "ToGraphics-WarningHandler-Reuses-FormattedCell"
     ],
     VerificationTest[
       Module[{res = MathemeToGraphics["Hello", "Inputs" -> <|"bad" :> 1|>, "WarningHandler" -> "Failure"]},
@@ -328,7 +342,7 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
           quiet = MathemeToGraphics["Hello", "Inputs" -> <|"bad" :> 1|>,
             "WarningHandler" -> None];
           $MessageList];
-        AssociationQ[quiet] && KeyExistsQ[quiet, "Diagnostics"] && messages === {}
+        Head[quiet] === Graphics && messages === {}
       ],
       True,
       TestID -> "ToGraphics-WarningHandler-None-Suppresses-Messages"
@@ -340,7 +354,7 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
         rErr = MathemeCompile["#let x ="];
         diags = rErr["Diagnostics"];
         !KeyExistsQ[rC, "Formatted"] && !KeyExistsQ[rC, "FormattedCell"] &&
-          !KeyExistsQ[rG, "Formatted"] && !KeyExistsQ[rG, "FormattedCell"] &&
+          Head[rG] === Graphics &&
           FailureQ[rErr] && rErr[[1]] === MathemeCompileError &&
           rErr["ErrorKind"] === "Compile" &&
           !KeyExistsQ[rErr[[2]], "Formatted"] &&
@@ -424,8 +438,8 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
         res1 = MathemeToGraphics["x^2"];
         res2 = MathemeToGraphics[TypstForm[Global`x^2]];
         SetOptions[MathemeToGraphics, orig];
-        !FailureQ[res1] && Head[First[res1["Graphics"]]] === Graphics &&
-          !FailureQ[res2] && Head[First[res2["Graphics"]]] === Graphics
+        !FailureQ[res1] && Head[res1] === Graphics &&
+          !FailureQ[res2] && Head[res2] === Graphics
       ],
       True,
       TestID -> "ToGraphics-Honors-SetOptions-Defaults"
@@ -445,6 +459,7 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
             MathemeCompile["hello", "Format" -> "unknown-format"],
             MathemeCompile["hello", "Format" -> "SVG", "PDFStandard" -> "1.4"],
             MathemeToGraphics["hello", "Format" -> "HTML"],
+            MathemeToGraphics["hello", "Evaluate" -> "1 + 2"],
             MathemeToGraphics["hello", "FontColor" -> Red],
             MathemeToGraphics["hello", "Foreground" -> 42],
             MathemeToGraphics["hello", "Magnification" -> 0],
@@ -542,7 +557,7 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
       TestID -> "Fixed-Timestamp-Offset-Reaches-Typst-World"
     ],
     VerificationTest[
-      Module[{badCompile = MathemeCompile[42], badGraphics = MathemeToGraphics[42]},
+      Module[{badCompile = MathemeCompile[42], badGraphics = MathemeToGraphics[]},
         FailureQ[badCompile] && badCompile[[1]] === MathemeCallError &&
         FailureQ[badGraphics] && badGraphics[[1]] === MathemeCallError
       ],

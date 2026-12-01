@@ -7,7 +7,7 @@ lang: en
 
 # Graphics Output
 
-`MathemeToGraphics` is a specialized entry point rather than `MathemeCompile` with another `"Format"` value. It always returns exactly one vector `Graphics` page, and it owns its option set, its template registry, and its diagnostic policy.
+`MathemeToGraphics` renders Typst markup, TeX, and Wolfram expressions. A successful call returns one vector `Graphics` object directly.
 
 ## 1. Single-page contract
 
@@ -19,14 +19,12 @@ Every graphics template starts with an auto-sized page:
 
 so the page hugs its content and one call is one page. If the source still produces more pages — an explicit `#pagebreak()`, a block taller than the page — the result is rejected with `MathemeCompileError`; use [`MathemeCompile`](compile.md) for paged documents. `"Pages"` is not a `MathemeToGraphics` option.
 
-A clean result contains nothing but the page, so the common case needs no key juggling:
+Use the result directly with Wolfram functions such as `Show`.
 
 ```wolfram
-res = MathemeToGraphics[TypstForm[x^2 + y^2]]
-res[["Graphics", 1]]
+g = MathemeToGraphics[x^2 + y^2];
+Show[g]
 ```
-
-`"Diagnostics"`, `"FormattedCell"`, and `"Evaluated"` appear only when they carry something: warnings or hints, or an explicit `"Evaluate"` request. `"Pages"` and `"TotalPages"` are never returned.
 
 ## 2. Options
 
@@ -45,9 +43,8 @@ res[["Graphics", 1]]
 | `"AllowDownloads"` | `False` | Whether missing Universe packages may be downloaded for this call. The MiTeX templates need `@preview/mitex:0.2.7`. |
 | `"CreationTimestamp"` | `Automatic` | Fixed time for reproducible output; also the default offset for `datetime.today()`. |
 | `"Features"` | `{}` | Experimental Typst features. |
-| `"Evaluate"` | `None` | Typst code evaluated in the main module scope; the result appears under `"Evaluated"`. |
 
-Options from `MathemeCompile` that describe a paged or non-vector export — `"Pages"`, `"PDFStandard"`, `"PDFTags"` — are not accepted; they are reported as unknown options.
+Use `MathemeCompile` for `"Pages"`, `"PDFStandard"`, `"PDFTags"`, or `"Evaluate"`. To retrieve an evaluated value and vector pages together, use `MathemeCompile` with `"Format" -> "Graphics"` and `"Evaluate"`.
 
 ## 3. Templates
 
@@ -60,11 +57,12 @@ Options from `MathemeCompile` that describe a paged or non-vector export — `"P
 | `"TeXInlineMath"` (alias `"MiTeXInlineEquation"`) | TeX math | `#mi("…")` |
 | `"TeXContent"` (alias `"MiTeXText"`) | TeX text | `#mitext("…")` |
 
-`Automatic` chooses by source head. A bare String is Typst markup, so it gets `"Content"`; `TypstForm[…]` is Typst math, so it gets `"Math"`; `TeXForm[…]` is TeX, so it gets `"TeXMath"`. The `MathemeCompile` preset names remain as aliases, so `"TypstTemplate" -> "Equation"` keeps working.
+`Automatic` uses `"Content"` for a string, `"TeXMath"` for `TeXForm[...]`, and `"Math"` for `TypstForm[...]`. Other Wolfram expressions are wrapped in `TypstForm` automatically. An explicit `TypstForm[expr, opts]` lets you set conversion options.
 
 ```wolfram
 MathemeToGraphics["x^2 + y^2"]
 MathemeToGraphics["x^2 + y^2", "TypstTemplate" -> "Math"]
+MathemeToGraphics[x^2 + y^2]
 MathemeToGraphics[TypstForm[x^2 + y^2]]
 MathemeToGraphics[TeXForm["\\frac{1}{2}"]]
 MathemeToGraphics[TeXForm[1/2 + x]]
@@ -97,27 +95,27 @@ MathemeToGraphics[TypstForm[x^2], "FontSize" -> 20, "Foreground" -> Blue]
 
 ## 5. Warnings and errors
 
-A fatal error always comes back as a Failure; `"WarningHandler"` only decides how warnings surface.
+Errors return a `Failure` with `"Diagnostics"` and `"FormattedCell"` when available. After a successful render with warnings, `"WarningHandler"` controls presentation of the same formatted report. A report containing only hints does not trigger the handler.
 
 | Value | Behavior |
 | --- | --- |
-| `Automatic` / `"Message"` | Each warning becomes a `MathemeDiagnostic::warning` message. |
-| `"Print"` | Each warning is printed as a bordered Code cell, yellow for warnings. |
-| `"Notebook"` | Warnings are collected into a "Matheme warnings" notebook. Without a FrontEnd this falls back to `"Print"`. |
-| `"Failure"` | A successful call with warnings returns a `MathemeCompileError` that carries the same `"Diagnostics"`. |
-| `None` / `"Quiet"` | Nothing is emitted. `"Diagnostics"` and `"FormattedCell"` stay in the result. |
-| a function or a defined symbol | Applied to the list of warning Associations; each has `"Severity"`, `"Source"`, `"Message"`, `"Location"`, `"Hints"`, and `"Trace"`. |
+| `Automatic` | Prints the formatted report in a notebook kernel. A command-line kernel emits `MathemeDiagnostic::warning` messages. |
+| `"Message"` | Emits one `MathemeDiagnostic::warning` message per warning. |
+| `"Print"` | Prints the `Cell` from `"FormattedCell"` once. |
+| `"Notebook"` | Opens the same cell in a "Matheme warnings" notebook. Without a FrontEnd, uses `"Print"`. |
+| `"Failure"` | Returns a `MathemeCompileError` with the original `"Diagnostics"` and `"FormattedCell"`. |
+| `None` / `"Quiet"` | Suppresses compiler warnings. |
+| a function or a defined symbol | Receives the `DisplayForm[Cell[…]]` stored in `"FormattedCell"` once. |
 
 ```wolfram
 MathemeToGraphics[src, "WarningHandler" -> None]
 MathemeToGraphics[src, "WarningHandler" -> "Failure"]
-MathemeToGraphics[src, "WarningHandler" -> (Print /@ # &)]
+MathemeToGraphics[src, "WarningHandler" -> (CellPrint[First[#]] &)]
 ```
-
-This mirrors the `"TypstErrorHandler"` idea from [Morphe](https://github.com/RungeCC/Morphe), with the Rete/`Failure` channel already built in: hints never become messages, and errors never need a handler because they are always Failures.
 
 ## 6. Migrating from `"Format" -> "Graphics"`
 
+- Use the returned `Graphics` directly. Remove the previous `[["Graphics", 1]]` extraction.
 - `"Format" -> "Graphics"` still selects native frames; `"SVG"` and `"PDF"` still import. Only `"HTML"` and other formats are gone.
 - A paged source returns `MathemeCompileError`. Use `MathemeCompile` with `"Pages"`, `"PDFStandard"`, or `"PDFTags"` for paged or PDF-specific exports.
 - `"TypstTemplate"` presets are still accepted, but as aliases of the graphics set.

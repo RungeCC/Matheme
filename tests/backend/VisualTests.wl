@@ -91,77 +91,56 @@ compareMetrics[name_String, absNat_Image, absSvg_Image, imgNat_Image, imgSvg_Ima
 ];
 
 compareVisualCase[name_String, source_, template_ : "Equation", allowDownloads_ : False, oracle_String : "SVG"] := Module[
-  {resNat, resRef, tNat, tRef, gNats, gRefs, absRefs, hiRefs, count, pdfBytes, pageW, hiDpi},
-  {tNat, resNat} = AbsoluteTiming[
+  {gNat, gRef, resRef, tNat, tRef, absRefs, hiRefs, pdfBytes, pageW, hiDpi},
+  {tNat, gNat} = AbsoluteTiming[
     MathemeToGraphics[source, "TypstTemplate" -> template, "Format" -> "Graphics", "AllowDownloads" -> allowDownloads]
   ];
   If[oracle === "PDFImage",
     {tRef, resRef} = AbsoluteTiming[
       MathemeCompile[source, "TypstTemplate" -> template, "Format" -> "PDF", "AllowDownloads" -> allowDownloads]
     ];
-    If[FailureQ[resNat] || FailureQ[resRef],
-      Return[{<|"Name" -> name, "Passed" -> False, "Error" -> {resNat, resRef}|>}]
+    If[!MatchQ[gNat, _Graphics] || FailureQ[resRef],
+      Return[{<|"Name" -> name, "Passed" -> False, "Error" -> {gNat, resRef}|>}]
     ];
-    gNats = resNat["Graphics"];
-    If[!ListQ[gNats] || Length[gNats] == 0,
-      Return[{<|"Name" -> name, "Passed" -> False, "PageCountMismatch" -> {Length[gNats], "Unknown"}|>}]
-    ];
-    pageW = Max[1.0, First[ImageSize /. Options[First[gNats], ImageSize]]];
+    pageW = Max[1.0, First[ImageSize /. Options[gNat, ImageSize]]];
     hiDpi = Min[1440, Max[288, Round[72.0 * 600.0 / pageW]]];
     pdfBytes = resRef["PDF"];
-    absRefs = Map[RemoveAlphaChannel[#, White] &, ImportByteArray[pdfBytes, {"PDF", "PageImages"}, ImageResolution -> 144]];
-    hiRefs = Map[RemoveAlphaChannel[#, White] &, ImportByteArray[pdfBytes, {"PDF", "PageImages"}, ImageResolution -> hiDpi]];
-    If[Length[gNats] =!= Length[absRefs],
-      Return[{<|"Name" -> name, "Passed" -> False, "PageCountMismatch" -> {Length[gNats], Length[absRefs]}|>}]
+    absRefs = ImportByteArray[pdfBytes, {"PDF", "PageImages"}, ImageResolution -> 144];
+    hiRefs = ImportByteArray[pdfBytes, {"PDF", "PageImages"}, ImageResolution -> hiDpi];
+    If[!MatchQ[{absRefs, hiRefs}, {{_Image}, {_Image}}],
+      Return[{<|"Name" -> name, "Passed" -> False, "PageCountMismatch" -> {1, Length[absRefs]}|>}]
     ];
-    count = Length[gNats];
-    Return[Table[
-      With[{label = If[count == 1, name, name <> "-Page" <> IntegerString[idx]]},
-        compareMetrics[
-          label,
-          Rasterize[gNats[[idx]], ImageResolution -> 144],
-          absRefs[[idx]],
-          Rasterize[gNats[[idx]], ImageResolution -> hiDpi],
-          hiRefs[[idx]],
-          gNats[[idx]],
-          ByteCount[pdfBytes],
-          tNat / count,
-          tRef / count
-        ]
-      ],
-      {idx, 1, count}
-    ]];
+    Return[{compareMetrics[
+      name,
+      Rasterize[gNat, ImageResolution -> 144],
+      RemoveAlphaChannel[First[absRefs], White],
+      Rasterize[gNat, ImageResolution -> hiDpi],
+      RemoveAlphaChannel[First[hiRefs], White],
+      gNat,
+      ByteCount[pdfBytes],
+      tNat,
+      tRef
+    ]}];
   ];
 
   (* Default "SVG" oracle *)
-  {tRef, resRef} = AbsoluteTiming[
+  {tRef, gRef} = AbsoluteTiming[
     MathemeToGraphics[source, "TypstTemplate" -> template, "Format" -> "SVG", "AllowDownloads" -> allowDownloads]
   ];
-  If[FailureQ[resNat] || FailureQ[resRef],
-    Return[{<|"Name" -> name, "Passed" -> False, "Error" -> {resNat, resRef}|>}]
+  If[!MatchQ[{gNat, gRef}, {_Graphics, _Graphics}],
+    Return[{<|"Name" -> name, "Passed" -> False, "Error" -> {gNat, gRef}|>}]
   ];
-  gNats = resNat["Graphics"];
-  gRefs = resRef["Graphics"];
-  If[!ListQ[gNats] || !ListQ[gRefs] || Length[gNats] =!= Length[gRefs] || Length[gNats] == 0,
-    Return[{<|"Name" -> name, "Passed" -> False, "PageCountMismatch" -> {Length[gNats], Length[gRefs]}|>}]
-  ];
-  count = Length[gNats];
-  Table[
-    With[{label = If[count == 1, name, name <> "-Page" <> IntegerString[idx]]},
-      compareMetrics[
-        label,
-        Rasterize[gNats[[idx]], ImageResolution -> 144],
-        Rasterize[gRefs[[idx]], ImageResolution -> 144],
-        Rasterize[Show[gNats[[idx]], PlotRange -> All, PlotRangePadding -> Scaled[0.02]], ImageSize -> 400],
-        Rasterize[Show[gRefs[[idx]], PlotRange -> All, PlotRangePadding -> Scaled[0.02]], ImageSize -> 400],
-        gNats[[idx]],
-        ByteCount[gRefs[[idx]]],
-        tNat / count,
-        tRef / count
-      ]
-    ],
-    {idx, 1, count}
-  ]
+  {compareMetrics[
+    name,
+    Rasterize[gNat, ImageResolution -> 144],
+    Rasterize[gRef, ImageResolution -> 144],
+    Rasterize[Show[gNat, PlotRange -> All, PlotRangePadding -> Scaled[0.02]], ImageSize -> 400],
+    Rasterize[Show[gRef, PlotRange -> All, PlotRangePadding -> Scaled[0.02]], ImageSize -> 400],
+    gNat,
+    ByteCount[gRef],
+    tNat,
+    tRef
+  ]}
 ];
 
 $VisualTestCases = {

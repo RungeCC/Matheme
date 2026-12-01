@@ -7,7 +7,7 @@ lang: zh_CN
 
 # 图形输出
 
-`MathemeToGraphics` 不是「换一个 `"Format"` 的 `MathemeCompile`」，而是一个专门化的入口：它永远返回恰好一页矢量 `Graphics`，并拥有自己的选项集、模板表与诊断策略。
+`MathemeToGraphics` 渲染 Typst 标记、TeX 和 Wolfram 表达式。成功时直接返回一个矢量 `Graphics` 对象。
 
 ## 1. 单页契约
 
@@ -19,14 +19,12 @@ lang: zh_CN
 
 页面紧贴内容，因此一次调用就是一页。如果源码仍然产生了多页——显式 `#pagebreak()`、超出页面的块——结果会被拒绝并返回 `MathemeCompileError`；需要分页时请使用 [`MathemeCompile`](compile.md)。`"Pages"` 不是 `MathemeToGraphics` 的选项。
 
-干净的结果里只有页面本身，常见用法不必再翻键：
+返回值可以直接交给 `Show` 等 Wolfram 函数。
 
 ```wolfram
-res = MathemeToGraphics[TypstForm[x^2 + y^2]]
-res[["Graphics", 1]]
+g = MathemeToGraphics[x^2 + y^2];
+Show[g]
 ```
-
-`"Diagnostics"`、`"FormattedCell"`、`"Evaluated"` 只在确实有内容时出现：有警告或提示，或显式请求了 `"Evaluate"`。`"Pages"` 与 `"TotalPages"` 永不返回。
 
 ## 2. 选项
 
@@ -45,9 +43,8 @@ res[["Graphics", 1]]
 | `"AllowDownloads"` | `False` | 本次调用是否允许下载缺失的 Universe 包。MiTeX 模板需要 `@preview/mitex:0.2.7`。 |
 | `"CreationTimestamp"` | `Automatic` | 固定时间戳，保证可复现；同时作为 `datetime.today()` 的默认偏移。 |
 | `"Features"` | `{}` | 实验性 Typst 特性。 |
-| `"Evaluate"` | `None` | 在主模块作用域求值的 Typst 代码，结果出现在 `"Evaluated"` 下。 |
 
-`MathemeCompile` 中描述分页或非矢量导出的选项——`"Pages"`、`"PDFStandard"`、`"PDFTags"`——不被接受，会作为未知选项报告。
+需要 `"Pages"`、`"PDFStandard"`、`"PDFTags"` 或 `"Evaluate"` 时，使用 `MathemeCompile`。如需同时取得求值结果和矢量图形页，请在 `MathemeCompile` 中使用 `"Format" -> "Graphics"` 和 `"Evaluate"`。
 
 ## 3. 模板
 
@@ -60,11 +57,12 @@ res[["Graphics", 1]]
 | `"TeXInlineMath"`（别名 `"MiTeXInlineEquation"`） | TeX 数学 | `#mi("…")` |
 | `"TeXContent"`（别名 `"MiTeXText"`） | TeX 文本 | `#mitext("…")` |
 
-`Automatic` 按源码头部选择：裸字符串是 Typst 标记，取 `"Content"`；`TypstForm[…]` 是 Typst 数学，取 `"Math"`；`TeXForm[…]` 是 TeX，取 `"TeXMath"`。`MathemeCompile` 的预设名保留为别名，所以 `"TypstTemplate" -> "Equation"` 仍然可用。
+`Automatic` 为字符串使用 `"Content"`，为 `TeXForm[...]` 使用 `"TeXMath"`，为 `TypstForm[...]` 使用 `"Math"`。其他 Wolfram 表达式会自动包装成 `TypstForm`。若需设置转换选项，可显式传入 `TypstForm[expr, opts]`。
 
 ```wolfram
 MathemeToGraphics["x^2 + y^2"]
 MathemeToGraphics["x^2 + y^2", "TypstTemplate" -> "Math"]
+MathemeToGraphics[x^2 + y^2]
 MathemeToGraphics[TypstForm[x^2 + y^2]]
 MathemeToGraphics[TeXForm["\\frac{1}{2}"]]
 MathemeToGraphics[TeXForm[1/2 + x]]
@@ -97,27 +95,27 @@ MathemeToGraphics[TypstForm[x^2], "FontSize" -> 20, "Foreground" -> Blue]
 
 ## 5. 警告与错误
 
-致命错误永远以 Failure 返回；`"WarningHandler"` 只决定警告如何呈现。
+发生错误时返回 `Failure` 并附上可用的 `"Diagnostics"` 和 `"FormattedCell"`。渲染成功且有警告时，`"WarningHandler"` 控制同一份格式化报告的呈现方式。仅含提示的报告不会触发处理器。
 
 | 取值 | 行为 |
 | --- | --- |
-| `Automatic` / `"Message"` | 每条警告变成 `MathemeDiagnostic::warning` 消息。 |
-| `"Print"` | 每条警告打印为带边框的 Code 单元，警告为黄色。 |
-| `"Notebook"` | 警告收集进标题为 “Matheme warnings” 的笔记本；没有前端时退化为 `"Print"`。 |
-| `"Failure"` | 带警告的成功调用返回 `MathemeCompileError`，其中携带同样的 `"Diagnostics"`。 |
-| `None` / `"Quiet"` | 完全不发出；`"Diagnostics"` 与 `"FormattedCell"` 仍留在结果里。 |
-| 函数或已定义的符号 | 接收警告 Association 列表；每项含 `"Severity"`、`"Source"`、`"Message"`、`"Location"`、`"Hints"`、`"Trace"`。 |
+| `Automatic` | 在笔记本内核中打印格式化报告。命令行内核发出 `MathemeDiagnostic::warning` 消息。 |
+| `"Message"` | 每条警告发出一条 `MathemeDiagnostic::warning` 消息。 |
+| `"Print"` | 将 `"FormattedCell"` 中的 `Cell` 打印一次。 |
+| `"Notebook"` | 在标题为 “Matheme warnings” 的笔记本中打开同一个单元。没有前端时使用 `"Print"`。 |
+| `"Failure"` | 返回 `MathemeCompileError`，附上原始的 `"Diagnostics"` 和 `"FormattedCell"`。 |
+| `None` / `"Quiet"` | 静默处理编译警告。 |
+| 函数或已定义的符号 | 接收一次 `"FormattedCell"` 中存放的 `DisplayForm[Cell[…]]`。 |
 
 ```wolfram
 MathemeToGraphics[src, "WarningHandler" -> None]
 MathemeToGraphics[src, "WarningHandler" -> "Failure"]
-MathemeToGraphics[src, "WarningHandler" -> (Print /@ # &)]
+MathemeToGraphics[src, "WarningHandler" -> (CellPrint[First[#]] &)]
 ```
-
-这对应 [Morphe](https://github.com/RungeCC/Morphe) 的 `"TypstErrorHandler"` 思路，同时保留了本包既有的 `Failure` 通道：提示永不升级为消息，错误永远不需要处理器，因为它本身就是 Failure。
 
 ## 6. 从 `"Format" -> "Graphics"` 迁移
 
+- 直接使用返回的 `Graphics`，去掉原来的 `[["Graphics", 1]]` 提取操作。
 - `"Format" -> "Graphics"` 仍然选择原生 Frame；`"SVG"`、`"PDF"` 仍然导入。只有 `"HTML"` 等取值被移除。
 - 分页源码返回 `MathemeCompileError`。需要分页或 PDF 专用设置时，请在 `MathemeCompile` 中使用 `"Pages"`、`"PDFStandard"` 或 `"PDFTags"`。
 - `"TypstTemplate"` 预设仍然接受，但作为图形模板表的别名。

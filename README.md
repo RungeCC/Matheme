@@ -29,20 +29,19 @@ Get["Runge`Matheme`"];
 ## Quick start
 
 ```wolfram
-res = MathemeToGraphics["= Hello $x^2$"];
-res[["Graphics", 1]]       (* exactly one native vector page *)
+MathemeToGraphics["= Hello $x^2$"]
 
 pdf = MathemeCompile["= Hello $x^2$"];
 pdf["PDF"]                 (* ByteArray *)
 pdf["Pages"]               (* exported page count *)
 ```
 
-`MathemeToGraphics` is specialized for one-page vector output: its page hugs the content, `"Background"` / `"Foreground"` follow the evaluation notebook, and `"WarningHandler"` decides whether warnings become messages, cells, a notebook, or a failure.
+`MathemeToGraphics` returns a `Graphics` object directly. The page hugs the content, and `"Background"` and `"Foreground"` follow the evaluation notebook. `"WarningHandler"` controls how the diagnostic report is shown.
 
-Wolfram expressions can be converted automatically, and TeX goes through mitex:
+Wolfram expressions go through `TypstForm` automatically. `TeXForm` uses MiTeX.
 
 ```wolfram
-MathemeToGraphics[TypstForm[HoldForm[Integrate[Sin[x]/x, {x, 0, Infinity}]]]]
+MathemeToGraphics[HoldForm[Integrate[Sin[x]/x, {x, 0, Infinity}]]]
 MathemeToGraphics[TeXForm["\\frac{1}{2}"]]
 ```
 

@@ -9,7 +9,7 @@ PackageExported[{
 }]
 PackageScoped[{
   $argumentTypes, $call, $displayNames, $library, $libraryFileName, callFunction, callUnchecked,
-  checkArgumentTypes, checkOptionRules, checkedArgumentRules, customWarningHandlerQ,
+  checkArgumentTypes, checkOptionRules, checkedArgumentRules,
   emitWarnings, enumOption, loadFunctions, warningDiagnostics
 }]
 
@@ -117,68 +117,21 @@ diagnosticText[diag_Association] := With[
     message]
 ];
 
-(* Warnings reach the caller through a sink chosen by the public API. The
-   default (Automatic) issues MathemeDiagnostic::warning messages; "Print" and
-   "Notebook" render severity-coloured Code cells the way RungeCC/Morphe's
-   Typst error handlers do; "Failure" is escalated by callUnchecked once the
-   call itself succeeded; None / "Quiet" suppresses them; any other value is a
-   custom function applied to the warning associations. *)
 warningDiagnostics[diagnostics_] := Select[
   If[ListQ[diagnostics], diagnostics, {}],
   AssociationQ[#] && Lookup[#, "Severity", None] === "Warning" &
 ];
 
-diagnosticCell[text_String, opts___Rule] := Cell[
+diagnosticCell[text_String] := Cell[
   text,
   "Code",
-  opts,
   CellFrame -> 0.5,
   CellFrameColor -> GrayLevel[0.5, 0.25],
   CellFrameMargins -> {{10, 10}, {8, 8}}
 ];
 
-warningCell[diag_Association] := diagnosticCell[
-  diagnosticText[diag], Editable -> False, Background -> RGBColor[1., 0.95, 0.75]
-];
-
-frontEndAvailableQ[] := TrueQ[$Notebooks] || MatchQ[Quiet[$FrontEnd], _FrontEndObject];
-
-printDiagnostics[diagnostics_List] := Scan[CellPrint[warningCell[#]] &, diagnostics];
-
-notebookDiagnostics[diagnostics_List] := If[frontEndAvailableQ[],
-  CreateDocument[warningCell /@ diagnostics,
-    WindowTitle -> "Matheme warnings",
-    WindowSize -> {600, All},
-    WindowMargins -> {{Automatic, 5}, {5, Automatic}}],
-  printDiagnostics[diagnostics]
-];
-
-emitWarnings[_, {}, _] := Null;
-emitWarnings[operation_String, diagnostics_List, Automatic | "Message"] :=
+emitWarnings[operation_String, diagnostics_List] :=
   Scan[Function[diag, issueWarning[operation, diagnosticText[diag]]], diagnostics];
-emitWarnings[_, _, None | "Quiet"] := Null;
-emitWarnings[_, diagnostics_List, "Print"] := printDiagnostics[diagnostics];
-emitWarnings[_, diagnostics_List, "Notebook"] := notebookDiagnostics[diagnostics];
-emitWarnings[_, _, "Failure"] := Null;
-(* A custom handler is either a pure function or a symbol with a definition,
-   e.g. f[diags_] := ... . An undefined symbol would silently swallow every
-   warning, so an unevaluated application is reported instead. *)
-customWarningHandlerQ[handler_] := MatchQ[handler, _Function] ||
-  (MatchQ[handler, _Symbol] && !MemberQ[{Automatic, None}, handler]);
-
-emitWarnings[_, diagnostics_List, handler_] /; customWarningHandlerQ[handler] := Module[{applied},
-  applied = handler[diagnostics];
-  If[Head[applied] === handler && Length[DownValues[handler]] === 0,
-    raiseCallError[
-      "\"WarningHandler\" `Name` is neither a defined function nor a built-in handler.",
-      <|"Name" -> ToString[handler, InputForm]|>]
-  ];
-  applied
-];
-emitWarnings[_, _, other_] := raiseCallError[
-  "\"WarningHandler\" must be Automatic, None, \"Message\", \"Print\", \"Notebook\", \"Failure\", or a function; got `Value`.",
-  <|"Value" -> other|>
-];
 
 (* Extra fields attached to a backend Failure by its template. *)
 backendFailureExtras[operation_, result_] := Join[
@@ -191,11 +144,9 @@ backendFailureExtras[operation_, result_] := Join[
   KeyTake[result, {"FormattedCell"}]
 ];
 
-(* `operation` names the public function that owns the call, so a shared action
-   such as "compile" reports MathemeToGraphics when MathemeToGraphics asked for
-   it. *)
-callUnchecked[name_String, arguments_Association, warningSink_ : Automatic, operation_ : Automatic] := Module[
-  {result, report, warnings, status, op},
+(* An entry point can supply its own name and display warnings from the report. *)
+callUnchecked[name_String, arguments_Association, operation_ : Automatic, reportWarnings_ : True] := Module[
+  {result, report, op},
   op = Replace[operation, Automatic :> Lookup[$displayNames, name, name]];
   If[!loadFunctions[],
     raiseLibraryError["Could not load the matheme library: `Library`.",
@@ -214,13 +165,10 @@ callUnchecked[name_String, arguments_Association, warningSink_ : Automatic, oper
   If[StringQ[report] && StringTrim[report] =!= "",
     AssociateTo[result, "FormattedCell" -> DisplayForm[diagnosticCell[report]]]
   ];
-  status = Lookup[result, "Status", "Error"];
-  warnings = warningDiagnostics[Lookup[result, "Diagnostics", {}]];
-  If[status === "Success" && warningSink === "Failure" && warnings =!= {},
-    raiseWarningsAsFailure[op, Length[warnings], KeyTake[result, {"Diagnostics", "FormattedCell"}]]
+  If[TrueQ[reportWarnings],
+    emitWarnings[op, warningDiagnostics[Lookup[result, "Diagnostics", {}]]]
   ];
-  emitWarnings[op, warnings, Replace[warningSink, "Failure" -> Automatic]];
-  If[status =!= "Success",
+  If[Lookup[result, "Status", "Error"] =!= "Success",
     raiseBackendError[op, Lookup[result, "Message", "unknown error"],
       Lookup[result, "ErrorKind", "Library"], backendFailureExtras[op, result]]
   ];

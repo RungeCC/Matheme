@@ -23,7 +23,7 @@ The public functions available after ``Get["Runge`Matheme`"]`` are listed below.
 | `MathemeWarmup[opts]` / `MathemeReloadFonts[]` / `MathemeReloadPackages[]` / `ClearMathemeCache[targets]` | Warm up and manage caches |
 | `MathemeVersion[]` / `MathemeClose[]` | Version information; release the loaded DLL |
 
-`source` can be a Typst source String, `TypstForm[...]` (Typst math), or `TeXForm[...]` (TeX math through mitex). `MathemeCompile` `TypstForm` input automatically gets the `"Equation"` template; `MathemeToGraphics` picks `"Content"`, `"Math"`, or `"TeXMath"` from the source head.
+`MathemeCompile` accepts Typst source strings and `TypstForm[...]` input. `MathemeToGraphics` also accepts `TeXForm[...]` and converts other Wolfram expressions through `TypstForm` automatically.
 
 ## Read by topic
 
@@ -35,13 +35,12 @@ The public functions available after ``Get["Runge`Matheme`"]`` are listed below.
 ## Minimal example
 
 ```wolfram
-res = MathemeToGraphics["= Hello $x^2$"];
-res[["Graphics", 1]]
+MathemeToGraphics["= Hello $x^2$"]
 
 pdf = MathemeCompile["E = mc^2", "TypstTemplate" -> "Equation"];
 pdf["PDF"]
 
-MathemeToGraphics[TypstForm[HoldForm[Integrate[Sin[x]/x, {x, 0, Infinity}]]]]
+MathemeToGraphics[HoldForm[Integrate[Sin[x]/x, {x, 0, Infinity}]]]
 MathemeToGraphics[TeXForm["\\frac{1}{2}"]]
 ```
 
@@ -49,6 +48,6 @@ MathemeToGraphics[TeXForm["\\frac{1}{2}"]]
 
 - All public functions return an ErrorTools `Failure` object on error instead of `Abort`. Check with `FailureQ`; unsupported argument shapes return a `MathemeCallError` rather than an unevaluated call.
 - Failure objects carry `Diagnostics` (structured diagnostics) and `FormattedCell` (a Notebook-ready report).
-- Non-fatal warnings are also emitted as `MathemeDiagnostic::warning` messages; hints remain only in the diagnostic data. `MathemeToGraphics` reroutes them with `"WarningHandler"`.
+- `MathemeCompile` emits `MathemeDiagnostic::warning` messages. `MathemeToGraphics` presents compiler warnings through `"WarningHandler"`.
 - `MathemeToGraphics` returns exactly one page; a paged source is a `MathemeCompileError`, and `MathemeCompile` is the entry point for pagination.
 - The shared library is loaded lazily on first use; call `MathemeClose[]` before rebuilding the DLL.

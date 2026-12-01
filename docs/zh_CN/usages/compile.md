@@ -90,4 +90,4 @@ res["FormattedCell"]  (* Notebook 就绪的 Code Cell 报告 *)
 | `MathemeLibraryError` | 共享库无法加载，或 WSTP 传输 / 信封协议失败 |
 | `MathemeInternalError` | 后端发生意外的 panic 或不变量破坏 |
 
-`Diagnostics` 的每项含 `"Severity"`（`"Error"` / `"Warning"` / `"Hint"`）、`"Source"`（`"Typst"` / `"Graphics"` / `"Conversion"` / `"Package"` / `"Host"`）、`"Message"`、`"Location"`、`"Hints"` 与 `"Trace"`。warning 以 `MathemeDiagnostic::warning` 消息发出；hint 静默保留在 `Diagnostics` 与 `FormattedCell` 中。`MathemeToGraphics` 允许用 `"WarningHandler"`（`"Message"`、`"Print"`、`"Notebook"`、`"Failure"`、`None` 或函数）改写或抑制警告通道，详见 [图形输出](to-graphics.md#5-警告与错误)。
+`Diagnostics` 的每项含 `"Severity"`（`"Error"` / `"Warning"` / `"Hint"`）、`"Source"`（`"Typst"` / `"Graphics"` / `"Conversion"` / `"Package"` / `"Host"`）、`"Message"`、`"Location"`、`"Hints"` 与 `"Trace"`。`MathemeCompile` 通过 `MathemeDiagnostic::warning` 发出警告，并在 `Diagnostics` 与 `FormattedCell` 中保留提示。图形入口复用同一份格式化报告，并提供[自己的警告呈现方式](to-graphics.md#5-警告与错误)。

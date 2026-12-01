@@ -23,7 +23,7 @@ lang: zh_CN
 | `MathemeWarmup[opts]` / `MathemeReloadFonts[]` / `MathemeReloadPackages[]` / `ClearMathemeCache[targets]` | 预热与管理缓存 |
 | `MathemeVersion[]` / `MathemeClose[]` | 版本信息；释放已加载的 DLL |
 
-`source` 可以是 Typst 源码字符串、`TypstForm[...]`（Typst 数学）或 `TeXForm[...]`（经 mitex 的 TeX 数学）。`MathemeCompile` 的 `TypstForm` 输入自动套用 `"Equation"` 模板；`MathemeToGraphics` 按源码头部选择 `"Content"`、`"Math"` 或 `"TeXMath"`。
+`MathemeCompile` 接受 Typst 源码字符串和 `TypstForm[...]`。`MathemeToGraphics` 还接受 `TeXForm[...]`，并通过 `TypstForm` 自动转换其他 Wolfram 表达式。
 
 ## 按主题阅读
 
@@ -35,13 +35,12 @@ lang: zh_CN
 ## 最小示例
 
 ```wolfram
-res = MathemeToGraphics["= Hello $x^2$"];
-res[["Graphics", 1]]
+MathemeToGraphics["= Hello $x^2$"]
 
 pdf = MathemeCompile["E = mc^2", "TypstTemplate" -> "Equation"];
 pdf["PDF"]
 
-MathemeToGraphics[TypstForm[HoldForm[Integrate[Sin[x]/x, {x, 0, Infinity}]]]]
+MathemeToGraphics[HoldForm[Integrate[Sin[x]/x, {x, 0, Infinity}]]]
 MathemeToGraphics[TeXForm["\\frac{1}{2}"]]
 ```
 
@@ -49,6 +48,6 @@ MathemeToGraphics[TeXForm["\\frac{1}{2}"]]
 
 - 所有公开函数在遇到错误时返回 ErrorTools `Failure` 对象，而不是 `Abort`。用 `FailureQ` 检查；参数形状不受支持时返回 `MathemeCallError`，而不是保持未求值。
 - 失败对象携带 `Diagnostics`（结构化诊断）与 `FormattedCell`（Notebook 就绪的报告）。
-- 非致命 warning 同时以 `MathemeDiagnostic::warning` 消息发出；hint 只保留在诊断数据里。`MathemeToGraphics` 可用 `"WarningHandler"` 改道。
+- `MathemeCompile` 使用 `MathemeDiagnostic::warning` 发出消息。`MathemeToGraphics` 通过 `"WarningHandler"` 呈现编译警告。
 - `MathemeToGraphics` 只返回一页；分页源码是 `MathemeCompileError`，分页请用 `MathemeCompile`。
 - 共享库在第一次调用时惰性加载；重新构建 DLL 前先调用 `MathemeClose[]`。
