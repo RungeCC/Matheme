@@ -201,22 +201,24 @@ renderGraphicsSource[source_, template_, setup_String] := Module[{body, text, ca
 (* MathemeToGraphics: notebook palette and text settings                    *)
 (* ------------------------------------------------------------------------ *)
 
-(* Effective notebook colours. CurrentValue covers notebook-level settings,
-   AbsoluteOptions resolves values inherited from the stylesheet, and a plain
-   Options lookup is the last resort. Without a FrontEnd every probe fails and
-   the caller keeps a transparent page and Typst's default ink. *)
-notebookStyleValue[option_Symbol] := Module[{nb, value},
+(* Theme colors can arrive as ThemeColor expressions. Resolve each candidate
+   before checking it, and query the fallback sources only when needed. *)
+notebookPaint[option_Symbol] := Module[{nb, color},
   nb = Quiet[Check[EvaluationNotebook[], $Failed]];
-  If[Head[nb] =!= NotebookObject, Return[$Failed]];
-  value = Quiet[Check[CurrentValue[nb, option], $Failed]];
-  If[ColorQ[value], Return[value]];
-  value = Replace[Quiet[Check[AbsoluteOptions[nb, option], $Failed]],
-    {{(_ -> v_)} :> v, _ :> $Failed}];
-  If[ColorQ[value], Return[value]];
-  Replace[Quiet[Check[Options[nb, option], $Failed]], {{(_ -> v_)} :> v, _ :> $Failed}]
+  If[Head[nb] =!= NotebookObject, Return[None]];
+  Do[
+    color = Quiet[Check[Normal[ReleaseHold[probe]], $Failed]];
+    If[ColorQ[color], Return[typstColor[color], Module]],
+    {probe, {
+      HoldComplete[CurrentValue[nb, option]],
+      HoldComplete[option /. AbsoluteOptions[nb, option]],
+      HoldComplete[option /. Options[nb, option]]
+    }}
+  ];
+  None
 ];
 
-typstColor[color_?ColorQ, alpha_ : Automatic] := Module[{channels, bytes},
+typstColor[color_, alpha_ : Automatic] := Module[{channels, bytes},
   channels = List @@ ColorConvert[color, RGBColor];
   If[alpha =!= Automatic, channels = Append[Take[channels, 3], alpha]];
   bytes = Round[255. Clip[channels, {0., 1.}]];
@@ -229,9 +231,6 @@ typstColor[color_?ColorQ, alpha_ : Automatic] := Module[{channels, bytes},
 hexPaintQ[paint_String] := StringMatchQ[paint,
   RegularExpression["#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})"]];
 
-notebookPaint[option_Symbol] := With[{value = notebookStyleValue[option]},
-  If[ColorQ[value], typstColor[value], None]
-];
 resolvePaint[Automatic, "Background"] := notebookPaint[Background];
 resolvePaint[Automatic, "Foreground"] := notebookPaint[FontColor];
 resolvePaint[None, _] := None;

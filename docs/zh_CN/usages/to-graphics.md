@@ -76,7 +76,7 @@ MathemeToGraphics[TeXForm[1/2 + x]]
 
 ## 4. 颜色、文字与放大
 
-`"Background"` 与 `"Foreground"` 默认跟随求值笔记本，因此暗色主题不必额外配置就能得到浅色墨。WL 依次通过 `CurrentValue`、`AbsoluteOptions`（解析样式表继承值）、`Options` 读取 `Background` 与 `FontColor`；没有前端时这些探测静默失败，页面保持透明并使用 Typst 默认墨色。`None` 显式关闭某个通道，导出时通常正是所需：
+`"Background"` 与 `"Foreground"` 默认跟随求值笔记本。WL 依次通过 `CurrentValue`、`AbsoluteOptions` 和 `Options` 查找 `Background` 与 `FontColor`，并在校验前对每个候选值应用 `Normal` 以解析主题颜色。没有前端时，页面保持透明，文字使用 Typst 默认颜色。可以用 `None` 显式选择对应的默认值。
 
 ```wolfram
 MathemeToGraphics[TypstForm[x^2], "Background" -> None]

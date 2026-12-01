@@ -264,6 +264,21 @@ RunMathemeRenderTests[] := Module[{tests, results, passed, total},
       TestID -> "ToGraphics-Background-Foreground-Paint"
     ],
     VerificationTest[
+      UsingFrontEnd[Module[{nb, actual, expected},
+        Internal`WithLocalSettings[
+          nb = CreateDocument[{}, Visible -> False, NotebookTheme -> "Dark"],
+          expected = MathemeToGraphics["x",
+            "Background" -> Normal[CurrentValue[nb, Background]],
+            "Foreground" -> Normal[CurrentValue[nb, FontColor]]];
+          actual = Block[{EvaluationNotebook = Function[{}, nb]}, MathemeToGraphics["x"]];
+          Head[actual] === Graphics && actual === expected,
+          NotebookClose[nb]
+        ]
+      ]],
+      True,
+      TestID -> "ToGraphics-Resolves-Notebook-Theme-Colors"
+    ],
+    VerificationTest[
       Module[{res, colors},
         res = MathemeToGraphics["x", "Foreground" -> Opacity[.25, RGBColor[1, 0, 0, .5]]];
         colors = Cases[res, RGBColor[1., 0., 0., alpha_] :> alpha, Infinity];

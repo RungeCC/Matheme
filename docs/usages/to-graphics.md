@@ -76,7 +76,7 @@ Notes:
 
 ## 4. Colors, text, and magnification
 
-`"Background"` and `"Foreground"` default to the evaluation notebook, so dark-theme notes get light ink without extra options. WL reads `Background` and `FontColor` through `CurrentValue`, then `AbsoluteOptions` for values inherited from the stylesheet, then `Options`; without a FrontEnd the probes fail quietly and the page stays transparent with Typst's default ink. `None` disables a channel explicitly, which is what exports want:
+`"Background"` and `"Foreground"` default to the evaluation notebook. WL looks up `Background` and `FontColor` through `CurrentValue`, `AbsoluteOptions`, and `Options` in that order. It applies `Normal` to each candidate to resolve theme colors before checking it. A kernel without a FrontEnd uses a transparent page and Typst's default text color. Use `None` to select those defaults explicitly.
 
 ```wolfram
 MathemeToGraphics[TypstForm[x^2], "Background" -> None]
